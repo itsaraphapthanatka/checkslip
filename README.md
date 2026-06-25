@@ -25,6 +25,8 @@ cp .env.example .env        # แก้ ADMIN_TOKEN เป็นค่าสุ�
 npm run dev                 # http://localhost:3000  (โหมด provider=mock)
 ```
 
+เปิด **http://localhost:3000/** ในเบราว์เซอร์จะเจอ **หน้าเว็บอัปโหลดสลิป** (ลาก/วางรูปหรือวาง QR → ตรวจสอบ → แสดงผลแบบใบเสร็จ) ใส่ API key ครั้งเดียว (เก็บใน localStorage) ส่วนข้อมูล API เครื่องอ่านได้ที่ `GET /info`
+
 ### 1. สร้าง API key (สำหรับลูกค้า/ระบบที่จะมาเรียก)
 
 ```bash

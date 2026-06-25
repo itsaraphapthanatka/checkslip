@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>checkslip · ตรวจสอบสลิป</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink:#070b0a; --ink-2:#0c1311; --panel:#101916; --panel-2:#0d1513;
+    --line:#1d2c27; --line-soft:#172420;
+    --text:#e7f0ea; --muted:#7d918a; --faint:#54655e;
+    --lime:#c6f24e; --lime-dim:#9bc23a;
+    --ok:#46e0a0; --bad:#ff6b6b; --warn:#ffc24b;
+    --mono:'IBM Plex Mono',ui-monospace,monospace;
+    --sans:'Chakra Petch',system-ui,sans-serif;
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:var(--sans); color:var(--text); background:var(--ink);
+    -webkit-font-smoothing:antialiased; line-height:1.5;
+    background-image:
+      radial-gradient(900px 500px at 78% -10%, rgba(198,242,78,.10), transparent 60%),
+      radial-gradient(700px 600px at -5% 110%, rgba(70,224,160,.07), transparent 55%),
+      linear-gradient(transparent 0 31px, var(--line-soft) 31px 32px),
+      linear-gradient(90deg, transparent 0 31px, var(--line-soft) 31px 32px);
+    background-size:auto,auto,32px 32px,32px 32px;
+    background-attachment:fixed;
+  }
+  /* grain */
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.04;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode:overlay;
+  }
+  .wrap{position:relative; z-index:1; max-width:560px; margin:0 auto; padding:28px 20px 60px}
+
+  /* header */
+  header{display:flex; align-items:center; justify-content:space-between; margin-bottom:26px}
+  .brand{display:flex; align-items:center; gap:11px}
+  .mark{
+    width:34px;height:34px;border-radius:9px;display:grid;place-items:center;
+    background:var(--lime); color:#0a1207; font-weight:700; font-size:20px;
+    box-shadow:0 0 0 1px rgba(198,242,78,.4), 0 6px 22px rgba(198,242,78,.22);
+  }
+  .brand b{font-weight:700; letter-spacing:.02em; font-size:18px}
+  .brand .sub{font-family:var(--mono); font-size:10px; color:var(--faint); letter-spacing:.18em; text-transform:uppercase; display:block; margin-top:-2px}
+  .keybtn{
+    font-family:var(--mono); font-size:11px; letter-spacing:.04em; cursor:pointer;
+    background:var(--panel); color:var(--muted); border:1px solid var(--line);
+    padding:8px 12px; border-radius:99px; display:flex; align-items:center; gap:7px;
+    transition:.18s;
+  }
+  .keybtn:hover{border-color:var(--lime-dim); color:var(--text)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--bad);box-shadow:0 0 8px var(--bad)}
+  .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+
+  h1{font-size:27px; line-height:1.15; margin:0 0 4px; font-weight:700; letter-spacing:-.01em}
+  h1 .hl{color:var(--lime)}
+  .lede{color:var(--muted); font-size:13.5px; margin:0 0 22px}
+
+  /* key panel */
+  .keypanel{
+    overflow:hidden; max-height:0; opacity:0; transition:.28s ease;
+    border:1px solid var(--line); border-radius:var(--r); background:var(--panel-2); margin-bottom:18px;
+  }
+  .keypanel.open{max-height:160px; opacity:1; padding:0}
+  .keypanel .inner{padding:16px}
+  label{display:block; font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); margin-bottom:7px}
+  input[type=text],input[type=password],input[type=number],textarea{
+    width:100%; background:var(--ink-2); border:1px solid var(--line); color:var(--text);
+    border-radius:10px; padding:11px 13px; font-family:var(--mono); font-size:13px; transition:.16s;
+  }
+  input:focus,textarea:focus{outline:none; border-color:var(--lime); box-shadow:0 0 0 3px rgba(198,242,78,.12)}
+  textarea{resize:vertical; min-height:84px; line-height:1.45}
+  .row{display:flex; gap:10px; align-items:flex-end}
+  .row > div{flex:1}
+
+  /* card */
+  .card{
+    border:1px solid var(--line); border-radius:18px; background:
+      linear-gradient(180deg,var(--panel),var(--panel-2));
+    box-shadow:0 24px 60px -28px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.03);
+    position:relative;
+  }
+  /* perforated top edge like a slip */
+  .card::before{
+    content:""; position:absolute; left:14px; right:14px; top:-1px; height:2px;
+    background-image:radial-gradient(circle, var(--ink) 0 2.4px, transparent 2.6px);
+    background-size:13px 4px; background-position:center;
+  }
+  .tabs{display:flex; gap:4px; padding:10px 10px 0}
+  .tab{
+    flex:1; text-align:center; padding:10px; cursor:pointer; font-size:13px; font-weight:500;
+    color:var(--muted); border-radius:10px 10px 0 0; border:1px solid transparent; border-bottom:none;
+    transition:.15s;
+  }
+  .tab[aria-selected=true]{color:var(--text); background:var(--ink-2); border-color:var(--line)}
+  .tab:hover{color:var(--text)}
+  .body{padding:18px}
+
+  /* drop zone */
+  .drop{
+    border:1.6px dashed var(--line); border-radius:13px; background:var(--ink-2);
+    padding:30px 18px; text-align:center; cursor:pointer; transition:.18s; position:relative; overflow:hidden;
+  }
+  .drop:hover{border-color:var(--lime-dim); background:#0b1311}
+  .drop.drag{border-color:var(--lime); background:rgba(198,242,78,.05); transform:translateY(-1px)}
+  .drop .ic{font-size:30px; filter:grayscale(.2)}
+  .drop .t{font-size:14px; margin-top:8px}
+  .drop .s{font-size:11.5px; color:var(--faint); margin-top:3px; font-family:var(--mono)}
+  .preview{display:none; margin-top:14px}
+  .preview.show{display:block; animation:fade .3s}
+  .pv-img{
+    width:100%; max-height:300px; object-fit:contain; border-radius:11px; border:1px solid var(--line);
+    background:#0a0f0e; position:relative;
+  }
+  .pv-wrap{position:relative; border-radius:11px; overflow:hidden}
+  .scanline{
+    position:absolute; left:0; right:0; height:36%; top:-40%;
+    background:linear-gradient(180deg, transparent, rgba(198,242,78,.28), transparent);
+    border-bottom:1.5px solid var(--lime); display:none;
+  }
+  .scanning .scanline{display:block; animation:scan 1.15s ease-in-out infinite}
+  .pv-meta{display:flex; align-items:center; justify-content:space-between; margin-top:9px; font-family:var(--mono); font-size:11px; color:var(--muted)}
+  .pv-meta button{background:none;border:none;color:var(--bad);cursor:pointer;font-family:var(--mono);font-size:11px}
+
+  .amt-field{margin-top:16px}
+  .btn{
+    width:100%; margin-top:16px; border:none; cursor:pointer; border-radius:12px; padding:15px;
+    font-family:var(--sans); font-weight:700; font-size:15.5px; letter-spacing:.01em;
+    background:var(--lime); color:#0a1207; transition:.16s; position:relative;
+    box-shadow:0 10px 26px -10px rgba(198,242,78,.6);
+  }
+  .btn:hover:not(:disabled){transform:translateY(-1px); box-shadow:0 14px 30px -10px rgba(198,242,78,.7)}
+  .btn:disabled{opacity:.5; cursor:not-allowed; box-shadow:none}
+  .btn.loading{color:transparent}
+  .btn.loading::after{
+    content:""; position:absolute; inset:0; margin:auto; width:19px; height:19px; border-radius:50%;
+    border:2.5px solid rgba(10,18,7,.35); border-top-color:#0a1207; animation:spin .7s linear infinite;
+  }
+
+  /* result */
+  .result{margin-top:20px; display:none}
+  .result.show{display:block}
+  .ticket{
+    border:1px solid var(--line); border-radius:16px; overflow:hidden; position:relative;
+    background:linear-gradient(180deg,var(--panel),var(--panel-2)); animation:rise .45s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .ticket-top{
+    padding:22px 20px; display:flex; align-items:center; gap:15px; position:relative;
+    border-bottom:1px dashed var(--line);
+  }
+  .verdict{
+    width:58px;height:58px;border-radius:13px;display:grid;place-items:center;font-size:30px;flex:none;
+    animation:stamp .5s cubic-bezier(.2,1.4,.4,1) .12s both;
+  }
+  .v-ok{background:rgba(70,224,160,.13); color:var(--ok); box-shadow:0 0 0 1px rgba(70,224,160,.3)}
+  .v-bad{background:rgba(255,107,107,.12); color:var(--bad); box-shadow:0 0 0 1px rgba(255,107,107,.3)}
+  .verdict-txt .big{font-size:21px;font-weight:700;line-height:1.1}
+  .verdict-txt .small{font-size:12px;color:var(--muted);font-family:var(--mono);margin-top:3px}
+  .stamp{
+    position:absolute; right:16px; top:50%; transform:translateY(-50%) rotate(-11deg);
+    font-family:var(--mono); font-weight:700; font-size:13px; letter-spacing:.12em;
+    border:2.5px solid currentColor; border-radius:8px; padding:5px 10px; opacity:.85;
+    animation:stampIn .4s cubic-bezier(.2,1.5,.4,1) .28s both;
+  }
+  .amount-hero{padding:20px; text-align:center; border-bottom:1px dashed var(--line)}
+  .amount-hero .n{font-family:var(--mono); font-weight:600; font-size:38px; letter-spacing:-.02em; line-height:1}
+  .amount-hero .c{font-size:14px; color:var(--muted); margin-top:6px}
+  .amount-hero .n .cur{font-size:18px; color:var(--lime); margin-left:6px}
+  .rows{padding:8px 20px 18px}
+  .dl{display:flex; justify-content:space-between; gap:14px; padding:11px 0; border-bottom:1px solid var(--line-soft); font-size:13.5px}
+  .dl:last-child{border-bottom:none}
+  .dl .k{color:var(--muted); flex:none}
+  .dl .v{font-family:var(--mono); text-align:right; word-break:break-all; color:var(--text)}
+  .party{font-family:var(--sans)!important}
+  .party small{display:block;color:var(--faint);font-family:var(--mono);font-size:11px;margin-top:2px}
+  .flags{display:flex; flex-wrap:wrap; gap:8px; padding:0 20px 18px}
+  .flag{font-family:var(--mono); font-size:11px; padding:7px 11px; border-radius:99px; display:flex; gap:6px; align-items:center}
+  .f-ok{background:rgba(70,224,160,.1); color:var(--ok)}
+  .f-warn{background:rgba(255,194,75,.12); color:var(--warn)}
+  .f-bad{background:rgba(255,107,107,.12); color:var(--bad)}
+
+  .alert{
+    margin-top:18px; padding:14px 16px; border-radius:12px; font-size:13.5px; display:none;
+    border:1px solid; gap:10px; align-items:flex-start;
+  }
+  .alert.show{display:flex}
+  .alert.err{background:rgba(255,107,107,.08); border-color:rgba(255,107,107,.3); color:#ffb4b4}
+  .alert .x{font-size:16px;line-height:1.3}
+
+  footer{text-align:center; margin-top:34px; font-family:var(--mono); font-size:10.5px; color:var(--faint); letter-spacing:.1em}
+  footer .hl{color:var(--lime-dim)}
+
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes scan{0%{top:-40%}100%{top:104%}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes stamp{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+  @keyframes stampIn{from{opacity:0;transform:translateY(-50%) rotate(-11deg) scale(1.6)}to{opacity:.85;transform:translateY(-50%) rotate(-11deg) scale(1)}}
+  .reveal{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+  .reveal:nth-child(2){animation-delay:.05s}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="reveal">
+    <div class="brand">
+      <div class="mark">✓</div>
+      <div><b>checkslip</b><span class="sub">slip verification</span></div>
+    </div>
+    <button class="keybtn" id="keyToggle"><span class="dot" id="keyDot"></span><span id="keyLabel">ตั้งค่า API key</span></button>
+  </header>
+
+  <div class="keypanel" id="keyPanel">
+    <div class="inner">
+      <label for="apiKey">API KEY (x-api-key)</label>
+      <div class="row">
+        <div><input type="password" id="apiKey" placeholder="cs_..." autocomplete="off" spellcheck="false" /></div>
+        <button class="keybtn" id="keySave" style="padding:11px 16px">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="reveal">
+    <h1>ตรวจสอบ<span class="hl">สลิปโอนเงิน</span></h1>
+    <p class="lede">อัปโหลดรูปสลิป หรือวางข้อมูล QR ในสลิป แล้วระบบจะยืนยันความถูกต้องให้</p>
+  </div>
+
+  <div class="card reveal">
+    <div class="tabs" role="tablist">
+      <div class="tab" role="tab" aria-selected="true" data-mode="image">📷 อัปโหลดรูป</div>
+      <div class="tab" role="tab" aria-selected="false" data-mode="qr">⌨ วาง QR</div>
+    </div>
+    <div class="body">
+      <!-- image mode -->
+      <div id="paneImage">
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="เลือกไฟล์สลิป">
+          <div class="ic">🧾</div>
+          <div class="t">ลากสลิปมาวางที่นี่ หรือ <span style="color:var(--lime)">คลิกเลือกไฟล์</span></div>
+          <div class="s">PNG · JPG · วางจากคลิปบอร์ดได้ (Ctrl/⌘+V)</div>
+        </div>
+        <input type="file" id="file" accept="image/*" hidden />
+        <div class="preview" id="preview">
+          <div class="pv-wrap">
+            <img class="pv-img" id="pvImg" alt="ตัวอย่างสลิป" />
+            <div class="scanline"></div>
+          </div>
+          <div class="pv-meta"><span id="pvName">—</span><button id="clearFile">✕ เอาออก</button></div>
+        </div>
+      </div>
+      <!-- qr mode -->
+      <div id="paneQr" hidden>
+        <label for="qrText">QR PAYLOAD (ข้อความใน QR ของสลิป)</label>
+        <textarea id="qrText" placeholder="00410006000001010300..." spellcheck="false"></textarea>
+      </div>
+
+      <div class="amt-field">
+        <label for="amount">ยอดที่คาดหวัง — บาท (ไม่บังคับ)</label>
+        <input type="number" id="amount" inputmode="decimal" step="0.01" min="0" placeholder="เช่น 250.00" />
+      </div>
+
+      <button class="btn" id="verifyBtn" disabled>ตรวจสอบสลิป</button>
+    </div>
+  </div>
+
+  <div class="alert err" id="alert"><span class="x">⚠</span><span id="alertMsg"></span></div>
+
+  <div class="result" id="result"></div>
+
+  <footer>POWERED BY <span class="hl">CHECKSLIP API</span> · /api/v1/verify</footer>
+</div>
+
+<script>
+const BANKS = {
+  "002":"ธนาคารกรุงเทพ","004":"ธนาคารกสิกรไทย","006":"ธนาคารกรุงไทย","011":"ทหารไทยธนชาต (ttb)",
+  "014":"ไทยพาณิชย์ (SCB)","017":"ซิตี้แบงก์","020":"สแตนดาร์ดชาร์เตอร์ด","022":"ซีไอเอ็มบีไทย",
+  "024":"ยูโอบี (UOB)","025":"กรุงศรีอยุธยา","030":"ออมสิน","033":"อาคารสงเคราะห์ (ธอส.)",
+  "034":"ธ.ก.ส.","066":"อิสลามแห่งประเทศไทย","067":"ทิสโก้","069":"เกียรตินาคินภัทร",
+  "070":"ไอซีบีซี (ไทย)","071":"ไทยเครดิต","073":"แลนด์ แอนด์ เฮ้าส์"
+};
+const $ = s => document.querySelector(s);
+const state = { mode:'image', file:null };
+
+/* ---------- API key ---------- */
+function getKey(){ return localStorage.getItem('checkslip_key') || ''; }
+function refreshKeyUI(){
+  const k = getKey();
+  $('#keyDot').classList.toggle('on', !!k);
+  $('#keyLabel').textContent = k ? 'API key พร้อม' : 'ตั้งค่า API key';
+  $('#apiKey').value = k;
+}
+$('#keyToggle').onclick = ()=> $('#keyPanel').classList.toggle('open');
+$('#keySave').onclick = ()=>{
+  const v = $('#apiKey').value.trim();
+  if(v) localStorage.setItem('checkslip_key', v); else localStorage.removeItem('checkslip_key');
+  refreshKeyUI(); $('#keyPanel').classList.remove('open');
+};
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick = ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected', x===t));
+    state.mode = t.dataset.mode;
+    $('#paneImage').hidden = state.mode!=='image';
+    $('#paneQr').hidden = state.mode!=='qr';
+    updateBtn();
+  };
+});
+
+/* ---------- file handling ---------- */
+const drop = $('#drop'), fileInput = $('#file');
+drop.onclick = ()=> fileInput.click();
+drop.onkeydown = e=>{ if(e.key==='Enter'||e.key===' ') fileInput.click(); };
+['dragenter','dragover'].forEach(ev=> drop.addEventListener(ev, e=>{e.preventDefault();drop.classList.add('drag');}));
+['dragleave','drop'].forEach(ev=> drop.addEventListener(ev, e=>{e.preventDefault();drop.classList.remove('drag');}));
+drop.addEventListener('drop', e=> setFile(e.dataTransfer.files[0]));
+fileInput.onchange = ()=> setFile(fileInput.files[0]);
+window.addEventListener('paste', e=>{
+  if(state.mode!=='image') return;
+  const item = [...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));
+  if(item) setFile(item.getAsFile());
+});
+$('#clearFile').onclick = ()=>{ state.file=null; $('#preview').classList.remove('show'); fileInput.value=''; updateBtn(); };
+$('#qrText').oninput = updateBtn;
+
+function setFile(f){
+  if(!f || !f.type.startsWith('image/')) return;
+  state.file = f;
+  const url = URL.createObjectURL(f);
+  $('#pvImg').src = url;
+  $('#pvName').textContent = f.name + ' · ' + (f.size/1024).toFixed(0) + ' KB';
+  $('#preview').classList.add('show');
+  updateBtn();
+}
+function updateBtn(){
+  const ready = state.mode==='image' ? !!state.file : $('#qrText').value.trim().length>0;
+  $('#verifyBtn').disabled = !ready;
+}
+
+/* ---------- verify ---------- */
+$('#verifyBtn').onclick = verify;
+async function verify(){
+  const key = getKey();
+  hideAlert(); $('#result').classList.remove('show');
+  if(!key){ showAlert('ยังไม่ได้ตั้งค่า API key — กดปุ่มมุมขวาบนเพื่อใส่ key ก่อน'); $('#keyPanel').classList.add('open'); return; }
+
+  const btn = $('#verifyBtn'); btn.classList.add('loading'); btn.disabled=true;
+  $('#preview').classList.add('scanning');
+  const amount = $('#amount').value.trim();
+
+  try{
+    let res;
+    if(state.mode==='image'){
+      const fd = new FormData();
+      fd.append('file', state.file);
+      if(amount) fd.append('expectedAmount', amount);
+      res = await fetch('/api/v1/verify', { method:'POST', headers:{'x-api-key':key}, body:fd });
+    } else {
+      const payload = { payload: $('#qrText').value.trim() };
+      if(amount) payload.expectedAmount = Number(amount);
+      res = await fetch('/api/v1/verify', { method:'POST', headers:{'x-api-key':key,'content-type':'application/json'}, body:JSON.stringify(payload) });
+    }
+    const data = await res.json().catch(()=>({}));
+    if(res.status===401){ showAlert('API key ไม่ถูกต้อง หรือยังไม่ได้ตั้งค่า'); $('#keyPanel').classList.add('open'); return; }
+    if(!res.ok && data.error){ showAlert(data.error); return; }
+    render(data);
+  }catch(err){
+    showAlert('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้: ' + err.message);
+  }finally{
+    btn.classList.remove('loading'); btn.disabled=false;
+    $('#preview').classList.remove('scanning');
+  }
+}
+
+/* ---------- render result ---------- */
+function fmtAmt(n){ return Number(n).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function bank(code){ if(!code) return ''; return BANKS[code] ? `${BANKS[code]} · ${code}` : `ธนาคาร ${code}`; }
+function party(p){
+  if(!p) return '<span class="v">—</span>';
+  const name = p.name || '—';
+  const meta = [bank(p.bank), p.account].filter(Boolean).join(' · ');
+  return `<span class="v party">${esc(name)}${meta?`<small>${esc(meta)}</small>`:''}</span>`;
+}
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function render(d){
+  const r = d.result || {};
+  const ok = !!(d.ok && r.verified);
+  const flags = [];
+  if(d.duplicate) flags.push(`<span class="flag f-warn">⟳ สลิปซ้ำ — เคยตรวจแล้ว</span>`);
+  if(d.amountMatched===true) flags.push(`<span class="flag f-ok">✓ ยอดตรงกับที่คาดไว้</span>`);
+  if(d.amountMatched===false) flags.push(`<span class="flag f-bad">✕ ยอดไม่ตรง</span>`);
+  if(r.provider) flags.push(`<span class="flag" style="background:var(--ink-2);color:var(--faint)">via ${esc(r.provider)}</span>`);
+
+  let detail = '';
+  if(ok){
+    detail = `
+      <div class="amount-hero">
+        ${r.amount!=null ? `<div class="n">${fmtAmt(r.amount)}<span class="cur">${esc(r.currency||'THB')}</span></div>` : `<div class="n" style="font-size:24px;color:var(--muted)">ไม่ระบุยอด</div>`}
+        <div class="c">ยอดที่ตรวจพบบนสลิป</div>
+      </div>
+      <div class="rows">
+        <div class="dl"><span class="k">ผู้โอน</span>${party(r.sender)}</div>
+        <div class="dl"><span class="k">ผู้รับ</span>${party(r.receiver)}</div>
+        <div class="dl"><span class="k">เลขอ้างอิง</span><span class="v">${esc(r.transRef || (d.reference&&d.reference.transRef) || '—')}</span></div>
+        ${r.transTimestamp?`<div class="dl"><span class="k">เวลาทำรายการ</span><span class="v">${esc(r.transTimestamp)}</span></div>`:''}
+      </div>`;
+  } else {
+    detail = `<div class="rows"><div class="dl"><span class="k">สาเหตุ</span><span class="v" style="color:var(--bad)">${esc(r.error||'ตรวจสอบไม่ผ่าน')}</span></div>
+      ${(d.reference&&d.reference.transRef)?`<div class="dl"><span class="k">เลขอ้างอิง</span><span class="v">${esc(d.reference.transRef)}</span></div>`:''}</div>`;
+  }
+
+  $('#result').innerHTML = `
+    <div class="ticket">
+      <div class="ticket-top">
+        <div class="verdict ${ok?'v-ok':'v-bad'}">${ok?'✓':'✕'}</div>
+        <div class="verdict-txt">
+          <div class="big">${ok?'สลิปถูกต้อง':'ตรวจสอบไม่ผ่าน'}</div>
+          <div class="small">${ok?'verified':'not verified'}</div>
+        </div>
+        <div class="stamp" style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'VERIFIED':'FAILED'}</div>
+      </div>
+      ${detail}
+      ${flags.length?`<div class="flags">${flags.join('')}</div>`:''}
+    </div>`;
+  $('#result').classList.add('show');
+  $('#result').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function showAlert(m){ $('#alertMsg').textContent=m; $('#alert').classList.add('show'); }
+function hideAlert(){ $('#alert').classList.remove('show'); }
+
+refreshKeyUI();
+if(!getKey()) $('#keyPanel').classList.add('open');
+</script>
+</body>
+</html>
