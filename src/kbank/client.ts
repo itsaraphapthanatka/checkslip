@@ -130,18 +130,17 @@ export class KBankClient implements KBankPoster {
   }
 }
 
-let cached: KBankClient | null = null
+// One client (and one token cache) per Consumer ID. KBank issues a separate app
+// per product, so QR Payment and Slip Verification use different credentials.
+const clients = new Map<string, KBankClient>()
 
-/** Build the shared KBankClient from env config (memoized — one token cache). */
-export function getKBankClient(): KBankClient {
-  if (cached) return cached
+function clientFor(consumerId: string, consumerSecret: string): KBankClient {
+  const existing = clients.get(consumerId)
+  if (existing) return existing
   const k = config.kbank
-  if (!k.consumerId || !k.consumerSecret) {
-    throw new Error('KBANK_CONSUMER_ID and KBANK_CONSUMER_SECRET are required')
-  }
-  cached = new KBankClient({
-    consumerId: k.consumerId,
-    consumerSecret: k.consumerSecret,
+  const client = new KBankClient({
+    consumerId,
+    consumerSecret,
     baseUrl: k.baseUrl,
     oauthPath: k.oauthPath,
     oauthEnvId: k.oauthEnvId,
@@ -149,5 +148,24 @@ export function getKBankClient(): KBankClient {
     certPath: k.certPath || undefined,
     keyPath: k.keyPath || undefined,
   })
-  return cached
+  clients.set(consumerId, client)
+  return client
+}
+
+/** KBank client for the QR Payment app. */
+export function getQrClient(): KBankClient {
+  const { consumerId, consumerSecret } = config.kbank.qr
+  if (!consumerId || !consumerSecret) {
+    throw new Error('QR Payment needs KBANK_QR_CONSUMER_ID and KBANK_QR_CONSUMER_SECRET (legacy KBANK_CONSUMER_ID/SECRET also accepted)')
+  }
+  return clientFor(consumerId, consumerSecret)
+}
+
+/** KBank client for the Slip Verification app. */
+export function getSlipClient(): KBankClient {
+  const { consumerId, consumerSecret } = config.kbank.slip
+  if (!consumerId || !consumerSecret) {
+    throw new Error('Slip verification needs KBANK_SLIP_CONSUMER_ID and KBANK_SLIP_CONSUMER_SECRET')
+  }
+  return clientFor(consumerId, consumerSecret)
 }

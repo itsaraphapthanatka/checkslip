@@ -79,7 +79,9 @@ curl -X POST http://localhost:3000/api/v1/verify \
 
 ## KBank QR Payment (สร้าง/สอบถาม/ยกเลิก/คืนเงิน QR)
 
-ต้องตั้งค่า KBank ใน `.env` (`KBANK_CONSUMER_ID/SECRET`, `KBANK_PARTNER_ID/SECRET`, `KBANK_MERCHANT_ID`) ทุก endpoint ใช้ `x-api-key` เหมือน `/verify`
+ต้องตั้งค่า QR app ของ KBank ใน `.env` (`KBANK_QR_CONSUMER_ID/SECRET`, `KBANK_PARTNER_ID/SECRET`, `KBANK_MERCHANT_ID`) ทุก endpoint ใช้ `x-api-key` เหมือน `/verify`
+
+> **KBank มี 2 app แยก product:** QR Payment (`KBANK_QR_*`) กับ Slip Verification (`KBANK_SLIP_*`) — ใช้ Consumer ID/Secret คนละชุด โปรเจกต์สร้าง client + token cache แยกให้อัตโนมัติ (ดู `src/kbank/client.ts`)
 
 ```bash
 # สร้าง Thai QR (qrType 3) — ใส่ qrType:"4" สำหรับบัตรเครดิต

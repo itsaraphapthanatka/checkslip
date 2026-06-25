@@ -45,7 +45,11 @@ export class KBankProvider implements VerificationProvider {
           verified: false,
           provider: this.name,
           transRef: ref.transRef,
-          error: res.json?.statusMessage ?? res.json?.status_message ?? `HTTP ${res.status}`,
+          error:
+            res.json?.statusMessage ??
+            res.json?.status_message ??
+            res.json?.message ??
+            `HTTP ${res.status}`,
           raw: res.json ?? res.text,
         }
       }

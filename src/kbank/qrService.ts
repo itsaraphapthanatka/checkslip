@@ -1,6 +1,6 @@
 import { config } from '../config.js'
 import { isoNowWithOffset } from '../util/datetime.js'
-import { getKBankClient, type KBankPoster, type KBankResponse } from './client.js'
+import { getQrClient, type KBankPoster, type KBankResponse } from './client.js'
 
 export type QrType = '3' | '4' // 3 = Thai QR (PromptPay), 4 = Credit Card
 
@@ -137,16 +137,21 @@ let cached: KBankQrService | null = null
 /** Build the QR service from env config (memoized). */
 export function getKBankQrService(): KBankQrService {
   if (cached) return cached
-  const k = config.kbank
-  if (!k.partnerId || !k.partnerSecret || !k.merchantId) {
+  const q = config.kbank.qr
+  if (!q.partnerId || !q.partnerSecret || !q.merchantId) {
     throw new Error(
       'KBANK_PARTNER_ID, KBANK_PARTNER_SECRET and KBANK_MERCHANT_ID are required for QR operations',
     )
   }
   cached = new KBankQrService(
-    getKBankClient(),
-    { partnerId: k.partnerId, partnerSecret: k.partnerSecret, merchantId: k.merchantId },
-    k.qr,
+    getQrClient(),
+    { partnerId: q.partnerId, partnerSecret: q.partnerSecret, merchantId: q.merchantId },
+    {
+      requestEnvId: q.requestEnvId,
+      inquiryEnvId: q.inquiryEnvId,
+      cancelEnvId: q.cancelEnvId,
+      voidEnvId: q.voidEnvId,
+    },
   )
   return cached
 }

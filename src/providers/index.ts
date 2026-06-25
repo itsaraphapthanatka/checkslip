@@ -2,7 +2,7 @@ import { config } from '../config.js'
 import { MockProvider } from './mock.js'
 import { EasySlipProvider } from './easyslip.js'
 import { KBankProvider } from './kbank.js'
-import { getKBankClient } from '../kbank/client.js'
+import { getSlipClient } from '../kbank/client.js'
 import type { VerificationProvider } from './types.js'
 
 let cached: VerificationProvider | null = null
@@ -18,7 +18,7 @@ export function getProvider(): VerificationProvider {
       cached = new EasySlipProvider(config.easyslipToken, config.easyslipBaseUrl)
       break
     case 'kbank':
-      cached = new KBankProvider(getKBankClient(), config.kbank.verifyEnvId)
+      cached = new KBankProvider(getSlipClient(), config.kbank.slip.verifyEnvId)
       break
     case 'mock':
     default:
