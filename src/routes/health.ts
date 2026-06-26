@@ -3,7 +3,7 @@ import { config } from '../config.js'
 
 export function registerHealthRoutes(app: FastifyInstance) {
   app.get('/info', async () => ({
-    name: 'checkslip',
+    name: 'PUNSLIP',
     version: '0.1.0',
     provider: config.provider,
     endpoints: {

@@ -1,4 +1,7 @@
-# checkslip
+# PUNSLIP
+
+> เดิมชื่อโปรเจกต์ `checkslip` (ชื่อไดเรกทอรี/แพ็กเกจยังเป็น checkslip)
+
 
 บริการ **ตรวจสอบสลิปโอนเงิน** แบบ API (สไตล์ SlipOK / EasySlip) สำหรับให้ระบบอื่นเรียกใช้
 
@@ -35,7 +38,9 @@ npm run dev                 # http://localhost:3000  (โหมด provider=mock
 | สมัคร/เข้าสู่ระบบ | `/login` | สร้างบัญชีร้าน (email+password) — self-service |
 | Dashboard | `/app` | ภาพรวม/โควต้า, ตรวจสลิป, จัดการ API key, ประวัติ, แพ็กเกจ |
 
-แต่ละร้าน (merchant) มีข้อมูลแยกกัน (multi-tenant) ออก API key เองได้ และมีโควต้าตามแพ็กเกจ (free 50/เดือน, starter/pro/unlimited) — โควต้าถูกบังคับใน `/api/v1/verify` (เกินแล้วตอบ 429) ข้อมูล API อ่านได้ที่ `GET /info`
+แต่ละร้าน (merchant) มีข้อมูลแยกกัน (multi-tenant) ออก API key เองได้ ใช้ **ระบบเครดิต**: สมัครได้ฟรี **100 เครดิต**, แต่ละการตรวจสลิปหัก 1 เครดิต (เครดิตหมด → `402`) เติมได้ด้วยแพ็กเกจ **BASIC / STANDARD / PREMIUM** (รายเดือน/3/6 เดือน) — การชำระเงินจริงเป็นเฟสถัดไป ข้อมูล API อ่านได้ที่ `GET /info`
+
+> ดีไซน์: **Binance design system** — canvas ดำเข้ม (#0b0e11) + เหลือง Binance (#FCD535) เป็น accent เดียว, ปุ่ม primary เหลือง-ตัวอักษรดำ, การ์ดแบนไม่มี gradient, footer สว่าง (signature), ฟอนต์ Inter + IBM Plex Sans Thai + IBM Plex Mono (ตัวเลข) · verified→เขียว trading-up, failed→แดง trading-down · ดีไซน์รวมที่ `public/theme.css`
 
 > auth ใช้ session cookie (httpOnly) + รหัสผ่าน hash ด้วย scrypt · ตั้ง `COOKIE_SECURE=true` เมื่อรันหลัง HTTPS
 

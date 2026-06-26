@@ -2,8 +2,8 @@ import type { FastifyInstance } from 'fastify'
 import type { DB } from '../db/index.js'
 import { requireSession } from './guard.js'
 import { createApiKey, listApiKeys, revokeApiKey } from '../auth/apiKey.js'
-import { getUsage, setPlan } from '../auth/merchants.js'
-import { PLANS, getPlan } from '../plans.js'
+import { getUsage, spendCredits } from '../auth/merchants.js'
+import { PACKAGES, BILLING_PERIODS, getPackage, quote } from '../plans.js'
 import { decodeQrFromImage } from '../qr/decodeImage.js'
 import { verifySlip } from '../services/verifyService.js'
 
@@ -14,7 +14,8 @@ export function registerDashboardRoutes(app: FastifyInstance, db: DB) {
     return {
       merchant: { id: m.id, email: m.email, name: m.name, plan: m.plan },
       usage: getUsage(db, m),
-      plans: Object.values(PLANS),
+      packages: Object.values(PACKAGES),
+      billingPeriods: BILLING_PERIODS,
     }
   })
 
@@ -77,28 +78,28 @@ export function registerDashboardRoutes(app: FastifyInstance, db: DB) {
     }
     if (!payload) return reply.code(400).send({ error: 'ไม่พบ QR ในรูป หรือยังไม่ได้ใส่ payload' })
 
-    const usage = getUsage(db, m)
-    if (usage.exceeded) {
-      return reply.code(429).send({ error: 'monthly quota exceeded', used: usage.used, quota: usage.quota })
+    if (!spendCredits(db, m.id, 1)) {
+      return reply.code(402).send({ error: 'out of credits', message: 'เครดิตหมด — กรุณาเติมแพ็กเกจ' })
     }
     return reply.send(await verifySlip(db, { merchantId: m.id, payload, expectedAmount }))
   })
 
-  app.post('/dashboard/plan', async (req, reply) => {
+  // Buy a credit package. Payment integration is the next phase, so for now this
+  // returns the price quote + a 402 (payment required) instead of granting credits.
+  app.post('/dashboard/purchase', async (req, reply) => {
     const m = requireSession(db, req, reply)
     if (!m) return
-    const plan = (((req.body ?? {}) as { plan?: string }).plan ?? '').trim()
-    if (!PLANS[plan]) return reply.code(400).send({ error: 'ไม่รู้จักแพ็กเกจนี้' })
+    const b = (req.body ?? {}) as { package?: string; months?: number }
+    const pkg = getPackage((b.package ?? '').trim())
+    if (!pkg) return reply.code(400).send({ error: 'ไม่รู้จักแพ็กเกจนี้' })
+    const period = BILLING_PERIODS.find((p) => p.months === Number(b.months)) ?? BILLING_PERIODS[0]
+    const q = quote(pkg, period.months, period.discount)
 
-    // Free downgrade is instant; paid upgrades require payment (next phase).
-    if (getPlan(plan).priceTHB > 0) {
-      return reply.code(402).send({
-        error: 'payment_required',
-        message: 'การชำระเงินสำหรับแพ็กเกจแบบเสียเงินจะเปิดให้บริการในเฟสถัดไป',
-        plan,
-      })
-    }
-    setPlan(db, m.id, plan)
-    return { ok: true, plan }
+    return reply.code(402).send({
+      error: 'payment_required',
+      message: 'ระบบชำระเงินจะเปิดในเฟสถัดไป (จะใช้ PromptPay QR)',
+      package: pkg.id,
+      quote: q,
+    })
   })
 }

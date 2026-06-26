@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { initDb } from '../src/db/index.js'
 import { createApiKey, findApiKey, listApiKeys, revokeApiKey } from '../src/auth/apiKey.js'
-import { createMerchant, getUsage, usageThisMonth } from '../src/auth/merchants.js'
+import { createMerchant, getUsage, getMerchant, spendCredits } from '../src/auth/merchants.js'
+import { TRIAL_CREDITS } from '../src/plans.js'
 import { verifySlip } from '../src/services/verifyService.js'
 import { MockProvider } from '../src/providers/mock.js'
 
@@ -42,7 +43,7 @@ describe('verifySlip (mock provider)', () => {
 
     const out = await verifySlip(db, { apiKeyId: id, merchantId: m.id, payload: 'RAW-0001' }, mock)
     expect(out.ok).toBe(true)
-    expect(usageThisMonth(db, m.id)).toBe(1)
+    expect(getUsage(db, m).totalVerified).toBe(1)
   })
 
   it('matches expectedAmount when provided', async () => {
@@ -58,17 +59,19 @@ describe('verifySlip (mock provider)', () => {
   })
 })
 
-describe('quota', () => {
-  it('reports usage and exceeded against the free plan', async () => {
-    const { db, m } = seedMerchant() // free plan: quota 50
-    const { id } = createApiKey(db, m.id, 'test')
-    for (let i = 0; i < 3; i++) {
-      await verifySlip(db, { apiKeyId: id, merchantId: m.id, payload: `R-${i}` }, mock)
-    }
-    const usage = getUsage(db, m)
-    expect(usage.used).toBe(3)
-    expect(usage.quota).toBe(50)
-    expect(usage.remaining).toBe(47)
-    expect(usage.exceeded).toBe(false)
+describe('credits', () => {
+  it('grants the trial credits on sign-up', () => {
+    const { db, m } = seedMerchant()
+    expect(getUsage(db, m).credits).toBe(TRIAL_CREDITS)
+  })
+
+  it('spends credits atomically and stops at zero', () => {
+    const { db, m } = seedMerchant()
+    // drain to 1 credit left
+    expect(spendCredits(db, m.id, TRIAL_CREDITS - 1)).toBe(true)
+    expect(getMerchant(db, m.id)!.credits).toBe(1)
+    expect(spendCredits(db, m.id, 1)).toBe(true)
+    expect(getMerchant(db, m.id)!.credits).toBe(0)
+    expect(spendCredits(db, m.id, 1)).toBe(false) // insufficient
   })
 })

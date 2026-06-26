@@ -20,7 +20,8 @@ export function initDb(path: string): DB {
       email         TEXT    NOT NULL UNIQUE,
       password_hash TEXT    NOT NULL,
       name          TEXT    NOT NULL,
-      plan          TEXT    NOT NULL DEFAULT 'free',
+      plan          TEXT    NOT NULL DEFAULT 'trial',
+      credits       INTEGER NOT NULL DEFAULT 100,
       created_at    TEXT    NOT NULL
     );
 
@@ -64,6 +65,7 @@ export function initDb(path: string): DB {
   // lightweight migration for databases created before multi-tenancy
   addColumnIfMissing(db, 'api_keys', 'merchant_id', 'INTEGER')
   addColumnIfMissing(db, 'verifications', 'merchant_id', 'INTEGER')
+  addColumnIfMissing(db, 'merchants', 'credits', 'INTEGER NOT NULL DEFAULT 100')
 
   return db
 }
