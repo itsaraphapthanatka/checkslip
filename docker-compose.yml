@@ -1,8 +1,10 @@
 services:
   checkslip:
     build: .
+    container_name: punslip
     ports:
-      - "3000:3000"
+      # host 3000 is taken by lawyer-api; expose on 3002, localhost-only (nginx proxies to it)
+      - "127.0.0.1:3002:3000"
     # secrets stay in .env on the host — never baked into the image
     env_file:
       - .env

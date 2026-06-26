@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>คอนโซลผู้ดูแล · PUNSLIP</title>
+<link rel="stylesheet" href="/theme.css" />
+<style>
+  .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;
+       padding:14px 22px;background:rgba(11,14,17,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 22px 64px}
+  h2{font-size:15px;margin:30px 0 12px;font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+  .stat .n{font-family:var(--mono);font-size:26px;font-weight:600;letter-spacing:-.02em}
+  .stat .l{font-size:12px;color:var(--muted);margin-top:4px}
+  .stat .n.ok{color:var(--ok)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line-soft);white-space:nowrap}
+  th{color:var(--faint);font-weight:500;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
+  td.num,th.num{text-align:right;font-family:var(--mono)}
+  .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+  .email{color:var(--text)}
+  .sub{color:var(--faint);font-size:11.5px}
+  .empty{padding:28px;text-align:center;color:var(--muted);font-size:13px}
+  .row-actions{display:flex;gap:6px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand"><div class="mark">✓</div><div><b>PUNSLIP</b><span class="sub">Admin Console</span></div></div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <span class="badge" id="providerBadge">—</span>
+    <button class="btn ghost sm" onclick="logout()">ออกจากระบบ</button>
+  </div>
+</div>
+
+<div class="wrap rise">
+  <div class="alert err" id="alert" style="margin-bottom:16px"><span>⚠</span><span id="alertMsg"></span></div>
+
+  <h2>ภาพรวม</h2>
+  <div class="grid" id="stats">
+    <div class="card pad stat"><div class="n" id="sMerchants">—</div><div class="l">ร้านค้าทั้งหมด</div></div>
+    <div class="card pad stat"><div class="n" id="sVerifs">—</div><div class="l">การตรวจสลิปสะสม</div></div>
+    <div class="card pad stat"><div class="n ok" id="sVerified">—</div><div class="l">ตรวจผ่าน (verified)</div></div>
+    <div class="card pad stat"><div class="n" id="sCredits">—</div><div class="l">เครดิตคงเหลือรวม</div></div>
+  </div>
+
+  <h2>ร้านค้า (merchants)</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr>
+        <th class="num">#</th><th>อีเมล / ชื่อร้าน</th><th>แพ็กเกจ</th>
+        <th class="num">เครดิต</th><th class="num">ตรวจสลิป</th><th>สมัครเมื่อ</th><th></th>
+      </tr></thead>
+      <tbody id="merchants"><tr><td colspan="7" class="empty">กำลังโหลด…</td></tr></tbody>
+    </table>
+  </div>
+
+  <h2>การตรวจสลิปล่าสุด (ทุกร้าน)</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr>
+        <th class="num">#</th><th>ร้าน</th><th>Ref</th><th>ธนาคาร</th>
+        <th>ผล</th><th class="num">จำนวน</th><th>provider</th><th>เวลา</th>
+      </tr></thead>
+      <tbody id="verifs"><tr><td colspan="8" class="empty">กำลังโหลด…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num = n => Number(n ?? 0).toLocaleString('en-US');
+function showAlert(m){ $('#alertMsg').textContent=m; $('#alert').classList.add('show'); }
+function fmtDate(s){ if(!s) return '—'; const d=new Date(s); return isNaN(d)?'—':d.toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}); }
+
+async function api(path, opts){
+  const res = await fetch(path, opts);
+  if(res.status === 401){ location.href = '/admin/login'; throw new Error('unauth'); }
+  return res;
+}
+
+async function loadStats(){
+  const s = await (await api('/admin/stats')).json();
+  $('#providerBadge').textContent = 'provider: ' + s.provider;
+  $('#sMerchants').textContent = num(s.merchants);
+  $('#sVerifs').textContent = num(s.verifications);
+  $('#sVerified').textContent = num(s.verified);
+  $('#sCredits').textContent = num(s.creditsOutstanding);
+}
+
+async function loadMerchants(){
+  const { merchants } = await (await api('/admin/merchants')).json();
+  const tb = $('#merchants');
+  if(!merchants.length){ tb.innerHTML = '<tr><td colspan="7" class="empty">ยังไม่มีร้านค้า</td></tr>'; return; }
+  tb.innerHTML = merchants.map(m => `
+    <tr>
+      <td class="num">${m.id}</td>
+      <td><div class="email">${esc(m.email)}</div><div class="sub">${esc(m.name)}</div></td>
+      <td><span class="badge">${esc(m.plan)}</span></td>
+      <td class="num">${num(m.credits)}</td>
+      <td class="num">${num(m.verifications)}</td>
+      <td class="sub">${fmtDate(m.created_at)}</td>
+      <td><div class="row-actions"><button class="btn ghost sm" onclick="adjust(${m.id}, ${m.credits})">เครดิต</button></div></td>
+    </tr>`).join('');
+}
+
+async function loadVerifs(){
+  const { verifications } = await (await api('/admin/verifications?limit=50')).json();
+  const tb = $('#verifs');
+  if(!verifications.length){ tb.innerHTML = '<tr><td colspan="8" class="empty">ยังไม่มีรายการ</td></tr>'; return; }
+  tb.innerHTML = verifications.map(v => `
+    <tr>
+      <td class="num">${v.id}</td>
+      <td class="sub">${esc(v.merchant_email || ('#'+(v.merchant_id??'?')))}</td>
+      <td class="mono sub">${esc(v.trans_ref || '—')}</td>
+      <td class="sub">${esc(v.sending_bank || '—')}</td>
+      <td><span class="badge ${v.verified ? 'ok':'bad'}">${v.verified ? 'verified':(esc(v.status)||'failed')}</span></td>
+      <td class="num">${v.amount != null ? num(v.amount) : '—'}</td>
+      <td class="sub">${esc(v.provider || '—')}</td>
+      <td class="sub">${fmtDate(v.created_at)}</td>
+    </tr>`).join('');
+}
+
+async function adjust(id, current){
+  const raw = prompt(`ปรับเครดิตร้าน #${id} (ปัจจุบัน ${num(current)})\nใส่จำนวนที่ต้องการเพิ่ม (ลดได้ด้วยเลขติดลบ เช่น -100):`);
+  if(raw === null) return;
+  const credits = Number(raw.trim());
+  if(!Number.isFinite(credits) || credits === 0) return showAlert('จำนวนเครดิตไม่ถูกต้อง');
+  const plan = (prompt('เปลี่ยนแพ็กเกจด้วยไหม? (trial / basic / standard / premium) — เว้นว่าง = ไม่เปลี่ยน', '') || '').trim();
+  const body = plan ? { credits, plan } : { credits };
+  const res = await api(`/admin/merchants/${id}/credits`, {
+    method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body)
+  });
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok){ showAlert(data.error || 'ปรับเครดิตไม่สำเร็จ'); return; }
+  await Promise.all([loadStats(), loadMerchants()]);
+}
+
+async function logout(){
+  await fetch('/admin/logout', { method:'POST' });
+  location.href = '/admin/login';
+}
+
+(async () => {
+  try { await Promise.all([loadStats(), loadMerchants(), loadVerifs()]); }
+  catch(e){ if(e.message !== 'unauth') showAlert('โหลดข้อมูลไม่ได้: ' + e.message); }
+})();
+</script>
+</body>
+</html>

@@ -34,6 +34,13 @@ export function initDb(path: string): DB {
       FOREIGN KEY (merchant_id) REFERENCES merchants(id)
     );
 
+    CREATE TABLE IF NOT EXISTS admin_sessions (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      token_hash  TEXT    NOT NULL UNIQUE,
+      expires_at  TEXT    NOT NULL,
+      created_at  TEXT    NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS api_keys (
       id          INTEGER PRIMARY KEY AUTOINCREMENT,
       merchant_id INTEGER,

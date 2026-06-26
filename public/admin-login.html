@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ผู้ดูแลระบบ · PUNSLIP</title>
+<link rel="stylesheet" href="/theme.css" />
+<style>
+  .auth-wrap{min-height:100vh;display:grid;place-items:center;padding:24px}
+  .auth{width:100%;max-width:400px}
+  .auth .top{text-align:center;margin-bottom:24px}
+  .auth .mark{margin:0 auto 14px}
+  h1{font-size:23px;margin:0 0 4px}
+  .field{margin-bottom:14px}
+  .alert{margin-bottom:14px}
+  .foot{text-align:center;margin-top:18px;font-size:12.5px;color:var(--muted)}
+  .tag{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+</style>
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth rise">
+    <div class="top">
+      <div class="mark">✓</div>
+      <h1>คอนโซลผู้ดูแล</h1>
+      <div class="tag">PUNSLIP ADMIN</div>
+    </div>
+    <div class="card pad">
+      <div class="alert err" id="alert"><span>⚠</span><span id="alertMsg"></span></div>
+      <div class="field">
+        <label for="token">รหัสผ่านผู้ดูแล (ADMIN&nbsp;TOKEN)</label>
+        <input id="token" type="password" autocomplete="current-password" placeholder="••••••••••••" autofocus />
+      </div>
+      <button class="btn block" id="submit" onclick="submit()">เข้าสู่ระบบผู้ดูแล</button>
+    </div>
+    <div class="foot"><a href="/app">← กลับไปหน้าร้านค้า</a></div>
+  </div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+function showAlert(m){ $('#alertMsg').textContent=m; $('#alert').classList.add('show'); }
+async function submit(){
+  $('#alert').classList.remove('show');
+  const token = $('#token').value;
+  if(!token) return showAlert('กรอกรหัสผ่านผู้ดูแล');
+  const btn=$('#submit'), txt=btn.textContent; btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+  try{
+    const res = await fetch('/admin/login', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({ token }) });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok){ showAlert(data.error||'เข้าสู่ระบบไม่สำเร็จ'); return; }
+    location.href = '/admin';
+  }catch(e){ showAlert('เชื่อมต่อไม่ได้: '+e.message); }
+  finally{ btn.disabled=false; btn.textContent=txt; }
+}
+$('#token').addEventListener('keydown', e=>{ if(e.key==='Enter') submit(); });
+// already an admin? go straight in
+fetch('/admin/me').then(r=>{ if(r.ok) location.href='/admin'; });
+</script>
+</body>
+</html>

@@ -35,6 +35,8 @@ export async function buildServer(): Promise<FastifyInstance> {
   // dashboard / auth pages (static files served by name)
   app.get('/login', (_req, reply) => reply.sendFile('login.html'))
   app.get('/app', (_req, reply) => reply.sendFile('app.html'))
+  app.get('/admin/login', (_req, reply) => reply.sendFile('admin-login.html'))
+  app.get('/admin', (_req, reply) => reply.sendFile('admin.html'))
 
   return app
 }
