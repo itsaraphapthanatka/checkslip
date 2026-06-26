@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dashboard · checkslip</title>
+<link rel="stylesheet" href="/theme.css" />
+<style>
+  .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:14px 20px;border-bottom:1px solid var(--line);background:rgba(7,11,10,.82);backdrop-filter:blur(8px)}
+  .top .right{display:flex;align-items:center;gap:10px;font-size:13px;flex:none}
+  .top .badge{white-space:nowrap}
+  #who{max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @media(max-width:560px){#who{display:none}}
+  .wrap{max-width:920px;margin:0 auto;padding:22px 20px 70px}
+  nav{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:22px;border-bottom:1px solid var(--line)}
+  nav button{border:none;background:none;color:var(--muted);font-family:var(--sans);font-weight:600;font-size:14px;
+    padding:11px 14px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:.15s}
+  nav button.on{color:var(--text);border-bottom-color:var(--lime)}
+  nav button:hover{color:var(--text)}
+  .view{display:none}.view.on{display:block;animation:rise .35s both}
+  h2{font-size:19px;margin:0 0 14px}
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:680px){.g2,.g3{grid-template-columns:1fr}}
+  .stat .n{font-family:var(--mono);font-size:30px;font-weight:600;line-height:1}
+  .stat .l{font-size:12px;color:var(--muted);margin-top:6px}
+  .bar{height:9px;border-radius:99px;background:var(--ink-2);overflow:hidden;margin-top:12px;border:1px solid var(--line)}
+  .bar i{display:block;height:100%;background:var(--lime);border-radius:99px;transition:width .5s}
+  .bar i.warn{background:var(--warn)}.bar i.bad{background:var(--bad)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);padding:10px 10px;border-bottom:1px solid var(--line)}
+  td{padding:11px 10px;border-bottom:1px solid var(--line-soft);font-family:var(--mono);font-size:12.5px}
+  tr:last-child td{border-bottom:none}
+  .key-row code{color:var(--text)}
+  .plan{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--panel-2)}
+  .plan.cur{border-color:var(--lime);box-shadow:0 0 0 1px var(--lime) inset}
+  .plan .pn{font-weight:700;font-size:16px}.plan .pr{font-family:var(--mono);font-size:24px;margin:8px 0}
+  .plan .pr small{font-size:12px;color:var(--muted)}
+  .plan .q{font-size:12.5px;color:var(--muted);margin-bottom:14px}
+  /* drop / result (try verify) */
+  .drop{border:1.6px dashed var(--line);border-radius:12px;background:var(--ink-2);padding:26px;text-align:center;cursor:pointer;transition:.15s}
+  .drop:hover{border-color:var(--lime-dim)}.drop.drag{border-color:var(--lime);background:rgba(198,242,78,.05)}
+  .tabs2{display:flex;gap:4px;margin-bottom:14px}
+  .tabs2 button{flex:1;padding:9px;border:1px solid var(--line);background:var(--ink-2);color:var(--muted);border-radius:9px;cursor:pointer;font-family:var(--sans);font-weight:500;font-size:13px}
+  .tabs2 button.on{background:var(--lime);color:#0a1207;border-color:var(--lime)}
+  .pv{max-height:220px;border-radius:10px;border:1px solid var(--line);margin-top:12px;max-width:100%}
+  .ticket{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:16px;background:var(--panel-2);animation:rise .4s both}
+  .tk-top{display:flex;align-items:center;gap:13px;padding:18px;border-bottom:1px dashed var(--line)}
+  .vd{width:48px;height:48px;border-radius:11px;display:grid;place-items:center;font-size:25px}
+  .vd.ok{background:rgba(70,224,160,.13);color:var(--ok)}.vd.bad{background:rgba(255,107,107,.12);color:var(--bad)}
+  .tk-amt{padding:16px 18px;text-align:center;border-bottom:1px dashed var(--line)}
+  .tk-amt .n{font-family:var(--mono);font-size:30px;font-weight:600}.tk-amt .n .c{color:var(--lime);font-size:15px;margin-left:5px}
+  .dl{display:flex;justify-content:space-between;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line-soft);font-size:13px}
+  .dl:last-child{border-bottom:none}.dl .k{color:var(--muted)}.dl .v{font-family:var(--mono);text-align:right;word-break:break-all}
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;z-index:20;padding:20px}
+  .modal.show{display:grid}
+  .modal .box{max-width:460px;width:100%}
+  .keyout{font-family:var(--mono);font-size:13px;background:var(--ink-2);border:1px solid var(--lime);border-radius:10px;padding:13px;word-break:break-all;color:var(--lime)}
+  .empty{color:var(--faint);text-align:center;padding:30px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand"><div class="mark">✓</div><div><b>checkslip</b><span class="sub">dashboard</span></div></div>
+  <div class="right"><span class="muted mono" id="who">—</span><span class="badge" id="planBadge">—</span><button class="btn ghost sm" onclick="logout()">ออกจากระบบ</button></div>
+</div>
+<div class="wrap">
+  <nav>
+    <button class="on" data-view="overview" onclick="show('overview')">ภาพรวม</button>
+    <button data-view="verify" onclick="show('verify')">ตรวจสลิป</button>
+    <button data-view="keys" onclick="show('keys')">API Keys</button>
+    <button data-view="history" onclick="show('history')">ประวัติ</button>
+    <button data-view="plans" onclick="show('plans')">แพ็กเกจ</button>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <section class="view on" id="v-overview">
+    <h2>ภาพรวม</h2>
+    <div class="grid g2">
+      <div class="card pad stat">
+        <div class="n" id="ovUsed">—</div>
+        <div class="l">ตรวจสลิปเดือนนี้ <span id="ovQuota"></span></div>
+        <div class="bar"><i id="ovBar" style="width:0%"></i></div>
+      </div>
+      <div class="card pad stat">
+        <div class="n" id="ovPlan">—</div>
+        <div class="l">แพ็กเกจปัจจุบัน · <a href="#" onclick="show('plans');return false">เปลี่ยน</a></div>
+      </div>
+    </div>
+    <div class="card pad" style="margin-top:14px">
+      <div class="muted" style="font-size:13px;margin-bottom:10px">เริ่มใช้งานเร็ว</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn sm" onclick="show('verify')">ลองตรวจสลิป</button>
+        <button class="btn ghost sm" onclick="show('keys')">สร้าง API Key</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VERIFY -->
+  <section class="view" id="v-verify">
+    <h2>ตรวจสลิป</h2>
+    <div class="card pad">
+      <div class="tabs2"><button class="on" data-m="image" onclick="vmode('image')">📷 อัปโหลดรูป</button><button data-m="qr" onclick="vmode('qr')">⌨ วาง QR</button></div>
+      <div id="paneImg">
+        <div class="drop" id="drop" onclick="document.getElementById('file').click()">🧾<div style="margin-top:8px">ลากสลิปมาวาง หรือคลิกเลือกไฟล์</div></div>
+        <input type="file" id="file" accept="image/*" hidden />
+        <img class="pv" id="pv" hidden />
+      </div>
+      <div id="paneQr" hidden><label>QR PAYLOAD</label><textarea id="qr" rows="3" placeholder="00410006..."></textarea></div>
+      <div style="margin-top:14px"><label>ยอดที่คาดหวัง (ไม่บังคับ)</label><input id="amt" type="number" step="0.01" placeholder="เช่น 250.00" /></div>
+      <button class="btn block" id="vbtn" style="margin-top:14px" onclick="doVerify()">ตรวจสอบ</button>
+      <div class="alert err" id="vErr" style="margin-top:14px"><span>⚠</span><span id="vErrMsg"></span></div>
+      <div id="vResult"></div>
+    </div>
+  </section>
+
+  <!-- KEYS -->
+  <section class="view" id="v-keys">
+    <h2>API Keys</h2>
+    <div class="card pad">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span class="muted" style="font-size:13px">ใช้ key นี้ในการเรียก <code class="mono">POST /api/v1/verify</code></span>
+        <button class="btn sm" onclick="newKey()">+ สร้าง key</button>
+      </div>
+      <div id="keysTable"></div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="view" id="v-history">
+    <h2>ประวัติการตรวจสลิป</h2>
+    <div class="card pad"><div id="histTable"></div></div>
+  </section>
+
+  <!-- PLANS -->
+  <section class="view" id="v-plans">
+    <h2>แพ็กเกจ</h2>
+    <div class="grid g3" id="plansGrid"></div>
+    <div class="alert ok" id="planMsg" style="margin-top:14px"><span>ℹ</span><span id="planMsgTxt"></span></div>
+  </section>
+</div>
+
+<!-- key modal -->
+<div class="modal" id="modal"><div class="card pad box rise">
+  <h2 style="margin-bottom:6px">API Key ใหม่</h2>
+  <p class="muted" style="font-size:13px;margin-top:0">คัดลอกเก็บไว้ทันที — จะไม่แสดงอีก</p>
+  <div class="keyout" id="newKeyVal"></div>
+  <button class="btn block" style="margin-top:14px" onclick="closeModal()">เรียบร้อย</button>
+</div></div>
+
+<script>
+const $=s=>document.querySelector(s); const api=(u,o)=>fetch(u,o).then(async r=>({ok:r.ok,status:r.status,data:await r.json().catch(()=>({}))}));
+const BANKS={"002":"กรุงเทพ","004":"กสิกรไทย","006":"กรุงไทย","011":"ttb","014":"ไทยพาณิชย์","022":"ซีไอเอ็มบีไทย","024":"ยูโอบี","025":"กรุงศรี","030":"ออมสิน","033":"ธอส.","034":"ธ.ก.ส.","067":"ทิสโก้","069":"เกียรตินาคิน","071":"ไทยเครดิต","073":"แลนด์&เฮ้าส์"};
+let ME=null;
+
+async function boot(){
+  const r=await api('/auth/me'); if(!r.ok){ location.href='/login'; return; }
+  ME=r.data; renderOverview();
+}
+function renderOverview(){
+  $('#who').textContent=ME.merchant.email;
+  $('#planBadge').textContent='แพ็กเกจ '+ME.usage.plan;
+  const u=ME.usage; $('#ovUsed').textContent=u.used.toLocaleString();
+  $('#ovQuota').textContent=u.quota==null?'(ไม่จำกัด)':'/ '+u.quota.toLocaleString();
+  $('#ovPlan').textContent=u.plan.toUpperCase();
+  const pct=u.quota==null?6:Math.min(100,Math.round(u.used/u.quota*100));
+  const bar=$('#ovBar'); bar.style.width=pct+'%'; bar.className=pct>=100?'bad':pct>=80?'warn':'';
+}
+function show(v){
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
+  if(v==='keys') loadKeys(); if(v==='history') loadHistory(); if(v==='plans') loadPlans();
+}
+async function logout(){ await fetch('/auth/logout',{method:'POST'}); location.href='/login'; }
+
+/* ---- keys ---- */
+async function loadKeys(){
+  const {data}=await api('/dashboard/keys'); const ks=data.keys||[];
+  $('#keysTable').innerHTML = ks.length? `<table><thead><tr><th>ชื่อ</th><th>สร้างเมื่อ</th><th>สถานะ</th><th></th></tr></thead><tbody>`+
+    ks.map(k=>`<tr class="key-row"><td>${esc(k.name)}</td><td>${k.created_at.slice(0,10)}</td><td>${k.active?'<span class=\"badge ok\">active</span>':'<span class=\"badge bad\">revoked</span>'}</td><td style="text-align:right">${k.active?`<button class=\"btn ghost sm\" onclick=\"revoke(${k.id})\">เพิกถอน</button>`:''}</td></tr>`).join('')+
+    `</tbody></table>` : `<div class="empty">ยังไม่มี API key — กด "สร้าง key"</div>`;
+}
+async function newKey(){
+  const name=prompt('ตั้งชื่อ key (เช่น production):','default'); if(name===null) return;
+  const {ok,data}=await api('/dashboard/keys',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name})});
+  if(ok){ $('#newKeyVal').textContent=data.apiKey; $('#modal').classList.add('show'); loadKeys(); }
+}
+function revoke(id){ if(!confirm('เพิกถอน key นี้?')) return; api(`/dashboard/keys/${id}/revoke`,{method:'POST'}).then(loadKeys); }
+function closeModal(){ $('#modal').classList.remove('show'); }
+
+/* ---- history ---- */
+async function loadHistory(){
+  const {data}=await api('/dashboard/verifications?limit=100'); const vs=data.verifications||[];
+  $('#histTable').innerHTML = vs.length? `<table><thead><tr><th>เวลา</th><th>เลขอ้างอิง</th><th>ธนาคาร</th><th>ยอด</th><th>ผล</th></tr></thead><tbody>`+
+    vs.map(v=>`<tr><td>${v.created_at.replace('T',' ').slice(0,16)}</td><td>${esc(v.trans_ref||'—')}</td><td>${bank(v.sending_bank)}</td><td>${v.amount!=null?Number(v.amount).toLocaleString('th-TH',{minimumFractionDigits:2}):'—'}</td><td>${v.verified?'<span class=\"badge ok\">✓</span>':'<span class=\"badge bad\">✕</span>'}</td></tr>`).join('')+
+    `</tbody></table>` : `<div class="empty">ยังไม่มีประวัติการตรวจสลิป</div>`;
+}
+
+/* ---- plans ---- */
+async function loadPlans(){
+  const {data}=await api('/dashboard/overview'); const cur=data.merchant.plan;
+  $('#plansGrid').innerHTML=(data.plans||[]).map(p=>`<div class="plan ${p.id===cur?'cur':''}">
+    <div class="pn">${p.name}</div>
+    <div class="pr">${p.priceTHB===0?'ฟรี':'฿'+p.priceTHB.toLocaleString()}<small>${p.priceTHB?'/เดือน':''}</small></div>
+    <div class="q">${p.monthlyQuota==null?'ไม่จำกัด':p.monthlyQuota.toLocaleString()+' ครั้ง/เดือน'}</div>
+    ${p.id===cur?'<span class="badge ok">แพ็กเกจปัจจุบัน</span>':`<button class="btn sm block" onclick="choosePlan('${p.id}')">${p.priceTHB?'อัปเกรด':'เลือก'}</button>`}
+  </div>`).join('');
+  $('#planMsg').classList.remove('show');
+}
+async function choosePlan(plan){
+  const {ok,status,data}=await api('/dashboard/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({plan})});
+  $('#planMsgTxt').textContent = data.message || data.error || 'เปลี่ยนแพ็กเกจแล้ว';
+  $('#planMsg').className='alert '+(ok?'ok':'err')+' show';
+  if(ok){ const me=await api('/auth/me'); ME=me.data; renderOverview(); loadPlans(); }
+}
+
+/* ---- try verify ---- */
+let vmodeCur='image', vfile=null;
+function vmode(m){ vmodeCur=m; document.querySelectorAll('.tabs2 button').forEach(b=>b.classList.toggle('on',b.dataset.m===m)); $('#paneImg').hidden=m!=='image'; $('#paneQr').hidden=m!=='qr'; }
+$('#file').onchange=e=>setF(e.target.files[0]);
+const drop=$('#drop');
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('drag')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('drag')}));
+drop.addEventListener('drop',e=>setF(e.dataTransfer.files[0]));
+function setF(f){ if(!f||!f.type.startsWith('image/'))return; vfile=f; const img=$('#pv'); img.src=URL.createObjectURL(f); img.hidden=false; }
+async function doVerify(){
+  $('#vErr').classList.remove('show'); $('#vResult').innerHTML='';
+  const amt=$('#amt').value.trim(); const btn=$('#vbtn'); btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+  try{
+    let res;
+    if(vmodeCur==='image'){ if(!vfile){vErr('เลือกรูปก่อน');return;} const fd=new FormData(); fd.append('file',vfile); if(amt)fd.append('expectedAmount',amt); res=await api('/dashboard/verify',{method:'POST',body:fd}); }
+    else{ const p=$('#qr').value.trim(); if(!p){vErr('วาง QR ก่อน');return;} res=await api('/dashboard/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({payload:p,expectedAmount:amt?Number(amt):undefined})}); }
+    if(!res.ok){ vErr(res.data.error||'ตรวจไม่สำเร็จ'); return; }
+    renderResult(res.data); const me=await api('/auth/me'); ME=me.data; renderOverview();
+  }catch(e){ vErr('เชื่อมต่อไม่ได้: '+e.message); }
+  finally{ btn.disabled=false; btn.textContent='ตรวจสอบ'; }
+}
+function vErr(m){ $('#vErrMsg').textContent=m; $('#vErr').classList.add('show'); $('#vbtn').disabled=false; $('#vbtn').textContent='ตรวจสอบ'; }
+function renderResult(d){
+  const r=d.result||{}, ok=!!(d.ok&&r.verified);
+  const flags=[]; if(d.duplicate)flags.push('<span class="badge" style="color:var(--warn)">⟳ สลิปซ้ำ</span>'); if(d.amountMatched===true)flags.push('<span class="badge ok">✓ ยอดตรง</span>'); if(d.amountMatched===false)flags.push('<span class="badge bad">✕ ยอดไม่ตรง</span>');
+  let body = ok ? `<div class="tk-amt">${r.amount!=null?`<div class="n">${Number(r.amount).toLocaleString('th-TH',{minimumFractionDigits:2})}<span class="c">${esc(r.currency||'THB')}</span></div>`:'<div class="muted">ไม่ระบุยอด</div>'}</div>
+    <div class="dl"><span class="k">ผู้โอน</span><span class="v">${esc(r.sender?.name||'—')} ${r.sender?.bank?'· '+bank(r.sender.bank):''}</span></div>
+    <div class="dl"><span class="k">ผู้รับ</span><span class="v">${esc(r.receiver?.name||'—')} ${r.receiver?.bank?'· '+bank(r.receiver.bank):''}</span></div>
+    <div class="dl"><span class="k">เลขอ้างอิง</span><span class="v">${esc(r.transRef||d.reference?.transRef||'—')}</span></div>`
+    : `<div class="dl"><span class="k">สาเหตุ</span><span class="v" style="color:var(--bad)">${esc(r.error||'ไม่ผ่าน')}</span></div>`;
+  $('#vResult').innerHTML=`<div class="ticket"><div class="tk-top"><div class="vd ${ok?'ok':'bad'}">${ok?'✓':'✕'}</div><div><div style="font-weight:700;font-size:17px">${ok?'สลิปถูกต้อง':'ตรวจไม่ผ่าน'}</div><div class="muted mono" style="font-size:11px">${ok?'verified':'not verified'} · ${esc(r.provider||'')}</div></div></div>${body}${flags.length?`<div style="padding:12px 18px;display:flex;gap:8px;flex-wrap:wrap">${flags.join('')}</div>`:''}</div>`;
+}
+function bank(c){ return c?(BANKS[c]?BANKS[c]+' ('+c+')':c):'—'; }
+function esc(s){ return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+boot();
+</script>
+</body>
+</html>

@@ -3,6 +3,7 @@ import type { DB } from '../db/index.js'
 import { requireApiKey } from './guard.js'
 import { decodeQrFromImage } from '../qr/decodeImage.js'
 import { verifySlip } from '../services/verifyService.js'
+import { getMerchant, getUsage } from '../auth/merchants.js'
 
 export function registerVerifyRoutes(app: FastifyInstance, db: DB) {
   /**
@@ -43,7 +44,26 @@ export function registerVerifyRoutes(app: FastifyInstance, db: DB) {
       })
     }
 
-    const out = await verifySlip(db, { apiKeyId: key.id, payload, expectedAmount })
+    // enforce the merchant's monthly quota
+    const merchant = key.merchantId ? getMerchant(db, key.merchantId) : null
+    if (merchant) {
+      const usage = getUsage(db, merchant)
+      if (usage.exceeded) {
+        return reply.code(429).send({
+          error: 'monthly quota exceeded',
+          plan: usage.plan,
+          used: usage.used,
+          quota: usage.quota,
+        })
+      }
+    }
+
+    const out = await verifySlip(db, {
+      apiKeyId: key.id,
+      merchantId: key.merchantId,
+      payload,
+      expectedAmount,
+    })
     return reply.send(out)
   })
 }

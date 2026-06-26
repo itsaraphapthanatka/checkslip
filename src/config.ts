@@ -1,10 +1,12 @@
 import 'dotenv/config'
 
-export type ProviderName = 'mock' | 'easyslip' | 'kbank'
+export type ProviderName = 'mock' | 'easyslip' | 'kbank' | 'scb'
 
 export const config = {
   port: Number(process.env.PORT ?? 3000),
   adminToken: process.env.ADMIN_TOKEN ?? '',
+  // set COOKIE_SECURE=true behind HTTPS in production
+  cookieSecure: (process.env.COOKIE_SECURE ?? 'false') === 'true',
   provider: (process.env.PROVIDER ?? 'mock') as ProviderName,
   easyslipToken: process.env.EASYSLIP_TOKEN ?? '',
   easyslipBaseUrl: process.env.EASYSLIP_BASE_URL ?? 'https://developer.easyslip.com/api/v1',
@@ -43,6 +45,15 @@ export const config = {
       // "env-id" for the slip-verify call (leave blank if not needed)
       verifyEnvId: process.env.KBANK_SLIP_VERIFY_ENV_ID ?? process.env.KBANK_VERIFY_ENV_ID ?? '',
     },
+  },
+  scb: {
+    apiKey: process.env.SCB_API_KEY ?? '',
+    apiSecret: process.env.SCB_API_SECRET ?? '',
+    // sandbox: https://api-sandbox.partners.scb (+ /partners/sandbox/v1)
+    // production: https://api.partners.scb (+ /partners/v1)
+    baseUrl: process.env.SCB_BASE_URL ?? 'https://api-sandbox.partners.scb',
+    apiPrefix: process.env.SCB_API_PREFIX ?? '/partners/sandbox/v1',
+    lang: process.env.SCB_LANG ?? 'EN',
   },
   databasePath: process.env.DATABASE_PATH ?? './data/checkslip.db',
 }

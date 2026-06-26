@@ -1,0 +1,63 @@
+/* checkslip — shared "Verification Terminal" design system */
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --ink:#070b0a; --ink-2:#0c1311; --panel:#101916; --panel-2:#0d1513;
+  --line:#1d2c27; --line-soft:#172420;
+  --text:#e7f0ea; --muted:#7d918a; --faint:#54655e;
+  --lime:#c6f24e; --lime-dim:#9bc23a;
+  --ok:#46e0a0; --bad:#ff6b6b; --warn:#ffc24b;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --sans:'Chakra Petch',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:var(--sans); color:var(--text); background:var(--ink);
+  -webkit-font-smoothing:antialiased; line-height:1.5;
+  background-image:
+    radial-gradient(900px 500px at 78% -10%, rgba(198,242,78,.10), transparent 60%),
+    radial-gradient(700px 600px at -5% 110%, rgba(70,224,160,.07), transparent 55%),
+    linear-gradient(transparent 0 31px, var(--line-soft) 31px 32px),
+    linear-gradient(90deg, transparent 0 31px, var(--line-soft) 31px 32px);
+  background-size:auto,auto,32px 32px,32px 32px; background-attachment:fixed;
+}
+a{color:var(--lime); text-decoration:none}
+a:hover{text-decoration:underline}
+
+.mark{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--lime);color:#0a1207;font-weight:700;font-size:20px;box-shadow:0 0 0 1px rgba(198,242,78,.4),0 6px 22px rgba(198,242,78,.22)}
+.brand{display:flex;align-items:center;gap:11px}
+.brand b{font-weight:700;font-size:18px;letter-spacing:.02em}
+.brand .sub{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.18em;text-transform:uppercase;display:block;margin-top:-2px}
+
+label{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:7px}
+input,textarea,select{width:100%;background:var(--ink-2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 13px;font-family:var(--mono);font-size:13px;transition:.16s}
+input:focus,textarea:focus{outline:none;border-color:var(--lime);box-shadow:0 0 0 3px rgba(198,242,78,.12)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;cursor:pointer;border-radius:11px;padding:13px 18px;font-family:var(--sans);font-weight:700;font-size:14.5px;background:var(--lime);color:#0a1207;transition:.16s;box-shadow:0 10px 26px -12px rgba(198,242,78,.6)}
+.btn:hover:not(:disabled){transform:translateY(-1px)}
+.btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+.btn.ghost{background:var(--panel);color:var(--muted);border:1px solid var(--line);box-shadow:none}
+.btn.ghost:hover{color:var(--text);border-color:var(--lime-dim)}
+.btn.block{width:100%}
+.btn.sm{padding:8px 13px;font-size:12.5px;border-radius:9px}
+
+.card{border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--panel),var(--panel-2));box-shadow:0 24px 60px -34px rgba(0,0,0,.8)}
+.pad{padding:20px}
+
+.alert{padding:12px 15px;border-radius:11px;font-size:13px;border:1px solid;display:none;gap:9px;align-items:flex-start}
+.alert.show{display:flex}
+.alert.err{background:rgba(255,107,107,.08);border-color:rgba(255,107,107,.3);color:#ffb4b4}
+.alert.ok{background:rgba(70,224,160,.08);border-color:rgba(70,224,160,.3);color:#9af0cc}
+
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.badge{font-family:var(--mono);font-size:11px;padding:5px 10px;border-radius:99px;background:var(--ink-2);color:var(--muted);border:1px solid var(--line)}
+.badge.ok{color:var(--ok);border-color:rgba(70,224,160,.3)}
+.badge.bad{color:var(--bad);border-color:rgba(255,107,107,.3)}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(10,18,7,.3);border-top-color:#0a1207;animation:spin .7s linear infinite}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.rise{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}

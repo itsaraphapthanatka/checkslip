@@ -7,15 +7,15 @@ export function registerHealthRoutes(app: FastifyInstance) {
     version: '0.1.0',
     provider: config.provider,
     endpoints: {
-      ui: 'GET /',
+      landing: 'GET /',
+      login: 'GET /login',
+      dashboard: 'GET /app',
       health: 'GET /health',
+      register: 'POST /auth/register',
+      authLogin: 'POST /auth/login',
       verify: 'POST /api/v1/verify',
-      qrGenerate: 'POST /api/v1/qr',
-      qrInquiry: 'POST /api/v1/qr/inquiry',
-      qrCancel: 'POST /api/v1/qr/cancel',
-      qrVoid: 'POST /api/v1/qr/void',
-      createKey: 'POST /admin/keys',
-      listKeys: 'GET /admin/keys',
+      qr: 'POST /api/v1/qr[/inquiry|/cancel|/void]',
+      dashboardApi: 'GET /dashboard/overview · /keys · /verifications',
     },
   }))
 

@@ -4,7 +4,8 @@ import { parseSlipPayload } from '../qr/parseSlip.js'
 import type { VerificationProvider, VerificationResult } from '../providers/types.js'
 
 export interface VerifyInput {
-  apiKeyId: number
+  apiKeyId?: number | null
+  merchantId?: number | null
   payload: string
   expectedAmount?: number
 }
@@ -30,13 +31,18 @@ export async function verifySlip(
 ): Promise<VerifyOutput> {
   const ref = parseSlipPayload(input.payload)
 
+  // a slip is a duplicate if the same transRef was already verified for this
+  // merchant (or, when there's no merchant, the same API key).
   let duplicate = false
   if (ref.transRef) {
-    const existing = db
-      .prepare(
-        'SELECT id FROM verifications WHERE api_key_id = ? AND trans_ref = ? AND verified = 1 LIMIT 1',
-      )
-      .get(input.apiKeyId, ref.transRef)
+    const existing =
+      input.merchantId != null
+        ? db
+            .prepare('SELECT id FROM verifications WHERE merchant_id = ? AND trans_ref = ? AND verified = 1 LIMIT 1')
+            .get(input.merchantId, ref.transRef)
+        : db
+            .prepare('SELECT id FROM verifications WHERE api_key_id = ? AND trans_ref = ? AND verified = 1 LIMIT 1')
+            .get(input.apiKeyId ?? null, ref.transRef)
     duplicate = !!existing
   }
 
@@ -49,10 +55,11 @@ export async function verifySlip(
 
   db.prepare(
     `INSERT INTO verifications
-       (api_key_id, trans_ref, sending_bank, payload, verified, amount, provider, status, result_json, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (merchant_id, api_key_id, trans_ref, sending_bank, payload, verified, amount, provider, status, result_json, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
-    input.apiKeyId,
+    input.merchantId ?? null,
+    input.apiKeyId ?? null,
     ref.transRef ?? null,
     ref.sendingBank ?? null,
     input.payload,

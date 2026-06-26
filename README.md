@@ -25,7 +25,19 @@ cp .env.example .env        # แก้ ADMIN_TOKEN เป็นค่าสุ�
 npm run dev                 # http://localhost:3000  (โหมด provider=mock)
 ```
 
-เปิด **http://localhost:3000/** ในเบราว์เซอร์จะเจอ **หน้าเว็บอัปโหลดสลิป** (ลาก/วางรูปหรือวาง QR → ตรวจสอบ → แสดงผลแบบใบเสร็จ) ใส่ API key ครั้งเดียว (เก็บใน localStorage) ส่วนข้อมูล API เครื่องอ่านได้ที่ `GET /info`
+### เว็บแอป (SaaS หลายผู้ใช้)
+
+เปิด **http://localhost:3000/** จะเจอ landing page → กด "สมัครฟรี"
+
+| หน้า | URL | ทำอะไร |
+|------|-----|--------|
+| Landing | `/` | แนะนำบริการ + แพ็กเกจ |
+| สมัคร/เข้าสู่ระบบ | `/login` | สร้างบัญชีร้าน (email+password) — self-service |
+| Dashboard | `/app` | ภาพรวม/โควต้า, ตรวจสลิป, จัดการ API key, ประวัติ, แพ็กเกจ |
+
+แต่ละร้าน (merchant) มีข้อมูลแยกกัน (multi-tenant) ออก API key เองได้ และมีโควต้าตามแพ็กเกจ (free 50/เดือน, starter/pro/unlimited) — โควต้าถูกบังคับใน `/api/v1/verify` (เกินแล้วตอบ 429) ข้อมูล API อ่านได้ที่ `GET /info`
+
+> auth ใช้ session cookie (httpOnly) + รหัสผ่าน hash ด้วย scrypt · ตั้ง `COOKIE_SECURE=true` เมื่อรันหลัง HTTPS
 
 ### 1. สร้าง API key (สำหรับลูกค้า/ระบบที่จะมาเรียก)
 
@@ -106,6 +118,14 @@ curl -X POST http://localhost:3000/api/v1/qr/void -H "x-api-key: cs_xxx" -H "con
 ```
 
 > **Sandbox/แบบทดสอบ:** ใส่ `"envId"` ใน body เพื่อเจาะ scenario เฉพาะ (เช่น `QR002` Thai QR, `QR003` บัตรเครดิต, `QR004` inquiry-requested ฯลฯ) — env-id ของแบบทดสอบจะบังคับให้ใช้ `partnerTxnUid` ตรงตามโจทย์ ค่า default ต่อ operation ตั้งใน `.env` (`KBANK_QR_*_ENV_ID`) บน production ตั้ง `KBANK_TEST_MODE=false`
+
+## เปลี่ยนไปใช้ SCB (PROVIDER=scb)
+
+แก้ `.env` → `PROVIDER=scb` แล้วใส่ `SCB_API_KEY` / `SCB_API_SECRET` (จาก developer.scb)
+SCB ตรวจรายการที่จ่ายเข้า **QR 30 / biller ของ merchant SCB** ผ่าน
+`GET /payment/billpayment/transactions/{transRef}?sendingBank=...`
+
+> ขอบเขตต่างจาก KBank: SCB ยืนยันเฉพาะรายการที่เกี่ยวกับ SCB ส่วน **KBank ตรวจสลิปข้ามธนาคารได้กว้างกว่า** (ปลายทาง KBank และต่างธนาคาร ผ่านระบบกลาง) — เลือก provider ตามบัญชีที่ร้านใช้รับเงิน
 
 ## เปลี่ยนไปใช้ provider จริง (EasySlip)
 

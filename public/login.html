@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>เข้าสู่ระบบ · checkslip</title>
+<link rel="stylesheet" href="/theme.css" />
+<style>
+  .auth-wrap{min-height:100vh;display:grid;place-items:center;padding:24px}
+  .auth{width:100%;max-width:400px}
+  .auth .top{text-align:center;margin-bottom:24px}
+  .auth .mark{margin:0 auto 14px}
+  h1{font-size:23px;margin:0 0 4px}
+  .sw{display:flex;gap:4px;background:var(--ink-2);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:20px}
+  .sw button{flex:1;padding:10px;border:none;background:none;color:var(--muted);font-family:var(--sans);font-weight:600;font-size:13.5px;border-radius:9px;cursor:pointer;transition:.15s}
+  .sw button.on{background:var(--lime);color:#0a1207}
+  .field{margin-bottom:14px}
+  .alert{margin-bottom:14px}
+  .foot{text-align:center;margin-top:18px;font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth rise">
+    <div class="top">
+      <div class="mark">✓</div>
+      <h1 id="title">เข้าสู่ระบบ</h1>
+      <div class="muted" style="font-size:13px">ระบบตรวจสอบสลิปสำหรับร้านค้า</div>
+    </div>
+    <div class="card pad">
+      <div class="sw">
+        <button id="tabLogin" class="on" onclick="setMode('login')">เข้าสู่ระบบ</button>
+        <button id="tabReg" onclick="setMode('register')">สมัครสมาชิก</button>
+      </div>
+      <div class="alert err" id="alert"><span>⚠</span><span id="alertMsg"></span></div>
+      <div class="field" id="nameField" hidden>
+        <label for="name">ชื่อร้าน / ชื่อผู้ใช้</label>
+        <input id="name" autocomplete="name" placeholder="ร้านของฉัน" />
+      </div>
+      <div class="field">
+        <label for="email">อีเมล</label>
+        <input id="email" type="email" autocomplete="email" placeholder="you@email.com" />
+      </div>
+      <div class="field">
+        <label for="password">รหัสผ่าน <span id="pwHint" hidden>(อย่างน้อย 8 ตัว)</span></label>
+        <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" />
+      </div>
+      <button class="btn block" id="submit" onclick="submit()">เข้าสู่ระบบ</button>
+    </div>
+    <div class="foot" id="foot">ยังไม่มีบัญชี? <a href="#" onclick="setMode('register');return false">สมัครฟรี</a></div>
+  </div>
+</div>
+<script>
+let mode = 'login';
+const $ = s => document.querySelector(s);
+function setMode(m){
+  mode = m;
+  $('#tabLogin').classList.toggle('on', m==='login');
+  $('#tabReg').classList.toggle('on', m==='register');
+  $('#title').textContent = m==='login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก';
+  $('#nameField').hidden = m!=='register';
+  $('#pwHint').hidden = m!=='register';
+  $('#submit').textContent = m==='login' ? 'เข้าสู่ระบบ' : 'สมัครฟรี';
+  $('#foot').innerHTML = m==='login'
+    ? 'ยังไม่มีบัญชี? <a href="#" onclick="setMode(\'register\');return false">สมัครฟรี</a>'
+    : 'มีบัญชีแล้ว? <a href="#" onclick="setMode(\'login\');return false">เข้าสู่ระบบ</a>';
+  hideAlert();
+}
+function hideAlert(){ $('#alert').classList.remove('show'); }
+function showAlert(m){ $('#alertMsg').textContent=m; $('#alert').classList.add('show'); }
+
+async function submit(){
+  hideAlert();
+  const email=$('#email').value.trim(), password=$('#password').value;
+  if(!email||!password) return showAlert('กรอกอีเมลและรหัสผ่าน');
+  const body = mode==='register' ? { email, password, name:$('#name').value.trim() } : { email, password };
+  const btn=$('#submit'); btn.disabled=true; const txt=btn.textContent; btn.innerHTML='<span class="spin"></span>';
+  try{
+    const res = await fetch('/auth/'+mode, { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body) });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok){ showAlert(data.error||'เกิดข้อผิดพลาด'); return; }
+    location.href = '/app';
+  }catch(e){ showAlert('เชื่อมต่อไม่ได้: '+e.message); }
+  finally{ btn.disabled=false; btn.textContent=txt; }
+}
+$('#password').addEventListener('keydown', e=>{ if(e.key==='Enter') submit(); });
+// already logged in? go to dashboard
+fetch('/auth/me').then(r=>{ if(r.ok) location.href='/app'; });
+</script>
+</body>
+</html>
