@@ -1,6 +1,6 @@
 import 'dotenv/config'
 
-export type ProviderName = 'mock' | 'easyslip' | 'kbank' | 'scb'
+export type ProviderName = 'mock' | 'easyslip' | 'kbank' | 'scb' | 'slip2go' | 'auto'
 
 export const config = {
   port: Number(process.env.PORT ?? 3000),
@@ -54,6 +54,12 @@ export const config = {
     baseUrl: process.env.SCB_BASE_URL ?? 'https://api-sandbox.partners.scb',
     apiPrefix: process.env.SCB_API_PREFIX ?? '/partners/sandbox/v1',
     lang: process.env.SCB_LANG ?? 'EN',
+  },
+  // Slip2Go (https://slip2go.com) — used for non-SCB slips when PROVIDER=auto, or on its own when PROVIDER=slip2go
+  slip2go: {
+    baseUrl: process.env.SLIP2GO_BASE_URL ?? 'https://connect.slip2go.com',
+    secretKey: process.env.SLIP2GO_SECRET_KEY ?? '',
+    checkDuplicate: (process.env.SLIP2GO_CHECK_DUPLICATE ?? 'false') === 'true',
   },
   databasePath: process.env.DATABASE_PATH ?? './data/checkslip.db',
 }

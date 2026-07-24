@@ -11,6 +11,8 @@ export function registerHealthRoutes(app: FastifyInstance) {
       login: 'GET /login',
       dashboard: 'GET /app',
       health: 'GET /health',
+      docs: 'GET /docs',
+      openapi: 'GET /openapi.json',
       register: 'POST /auth/register',
       authLogin: 'POST /auth/login',
       verify: 'POST /api/v1/verify',

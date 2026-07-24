@@ -11,6 +11,14 @@
  */
 import { loginWithQR, loginWithPassword, loginWithAuthToken } from '@evex/linejs'
 import qrcode from 'qrcode-terminal'
+import { writeFileSync, readFileSync, existsSync, unlinkSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const __dir = dirname(fileURLToPath(import.meta.url))
+// written on every fresh QR, read by the PUNSLIP server's /linelogin live page (shared ./data volume)
+const QR_FILE = join(__dir, '..', 'data', 'line-qr.txt')
+const ENV_FILE = join(__dir, '.env')
 
 const API_URL = process.env.PUNSLIP_API_URL || 'http://localhost:3000'
 const API_KEY = process.env.PUNSLIP_API_KEY
@@ -102,6 +110,34 @@ async function handle(message) {
 const onPincodeRequest = (pincode) =>
   console.log('\n👉 กรอก PIN นี้ในแอป LINE บนมือถือ:', pincode, '\n')
 
+/** publish the current QR url so the /linelogin live page can show it */
+function publishQr(url) {
+  try {
+    writeFileSync(QR_FILE, JSON.stringify({ url, ts: Date.now() }))
+  } catch (e) {
+    console.error('เขียนไฟล์ QR ไม่ได้:', e?.message ?? e)
+  }
+}
+function clearQr() {
+  try {
+    if (existsSync(QR_FILE)) unlinkSync(QR_FILE)
+  } catch {
+    /* ignore */
+  }
+}
+/** persist authToken into .env (replace or append LINE_AUTH_TOKEN) so restarts skip QR */
+function saveAuthToken(token) {
+  try {
+    let env = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, 'utf8') : ''
+    if (/^#?\s*LINE_AUTH_TOKEN=.*$/m.test(env)) env = env.replace(/^#?\s*LINE_AUTH_TOKEN=.*$/m, 'LINE_AUTH_TOKEN=' + token)
+    else env += (env.endsWith('\n') ? '' : '\n') + 'LINE_AUTH_TOKEN=' + token + '\n'
+    writeFileSync(ENV_FILE, env)
+    console.log('🔐 บันทึก authToken ลง .env แล้ว — ครั้งหน้าไม่ต้องสแกน QR')
+  } catch (e) {
+    console.error('บันทึก authToken ไม่ได้:', e?.message ?? e)
+  }
+}
+
 let client
 if (AUTH_TOKEN) {
   console.log('🔐 ล็อกอินด้วย authToken ที่บันทึกไว้ (ไม่ต้องสแกน QR)...')
@@ -110,24 +146,37 @@ if (AUTH_TOKEN) {
   console.log('🔑 ล็อกอินด้วย email/password...')
   client = await loginWithPassword({ email: EMAIL, password: PASSWORD, onPincodeRequest }, { device: 'IOSIPAD' })
 } else {
-  console.log('📱 ล็อกอินด้วย QR — สแกน QR ด้านล่างด้วยแอป LINE (เมนู "เข้าสู่ระบบด้วย QR code")')
-  client = await loginWithQR(
-    {
-      onReceiveQRUrl(url) {
-        qrcode.generate(url, { small: true })
-        console.log('หรือเปิดลิงก์นี้บนมือถือที่มี LINE:\n' + url + '\n')
-      },
-      onPincodeRequest,
-    },
-    { device: 'IOSIPAD' },
-  )
+  console.log('📱 ล็อกอินด้วย QR — เปิดหน้า /linelogin แล้วสแกนด้วยแอป LINE')
+  // LINE expires each QR in ~30s → keep requesting fresh ones in ONE process instead of crashing
+  for (let attempt = 1; ; attempt++) {
+    try {
+      client = await loginWithQR(
+        {
+          onReceiveQRUrl(url) {
+            publishQr(url)
+            qrcode.generate(url, { small: true })
+            console.log(`(QR #${attempt}) หรือเปิดลิงก์นี้บนมือถือที่มี LINE:\n` + url + '\n')
+          },
+          onPincodeRequest,
+        },
+        { device: 'IOSIPAD' },
+      )
+      break
+    } catch (err) {
+      const msg = err?.message ?? String(err)
+      // 410 = QR หมดอายุก่อนสแกน → ขอ QR ใหม่ (ไม่ให้ process ตาย)
+      if (/410|expire|หมดเวลา/i.test(msg)) {
+        console.log('⏳ QR หมดอายุ กำลังออก QR ใหม่...')
+        continue
+      }
+      throw err
+    }
+  }
 }
 
-// พิมพ์ authToken ให้เซฟไว้ → ครั้งหน้าใส่ LINE_AUTH_TOKEN ใน .env จะไม่ต้องสแกน QR อีก
-if (!AUTH_TOKEN && client.authToken) {
-  console.log('\n🔐 บันทึก authToken นี้ใน .env (LINE_AUTH_TOKEN=...) เพื่อข้ามการสแกน QR ครั้งหน้า:')
-  console.log('LINE_AUTH_TOKEN=' + client.authToken + '\n')
-}
+clearQr()
+// เซฟ authToken → ครั้งหน้า/รีบูตไม่ต้องสแกน QR อีก
+if (!AUTH_TOKEN && client.authToken) saveAuthToken(client.authToken)
 console.log('✅ ล็อกอิน LINE สำเร็จ — PUNSLIP bot พร้อมตรวจสลิปแล้ว')
 client.on('message', handle) // 1:1 และกลุ่มปกติ
 client.on('square:message', handle) // OpenChat / Square

@@ -54,6 +54,14 @@
   .modal.show{display:grid}.modal .box{max-width:460px;width:100%}
   .keyout{font-family:var(--mono);font-size:13px;background:var(--brand-soft);border:1px solid var(--lime);border-radius:8px;padding:13px;word-break:break-all;color:var(--lime)}
   .empty{color:var(--faint);text-align:center;padding:30px;font-size:13.5px}
+  .ex-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .ex-tabs button{padding:7px 13px;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:6px;cursor:pointer;font-family:var(--sans);font-weight:500;font-size:12.5px}
+  .ex-tabs button.on{background:var(--lime);color:var(--on-primary);border-color:var(--lime)}
+  .snip{position:relative;background:var(--ink);border:1px solid var(--line);border-radius:8px}
+  .snip pre{margin:0;overflow-x:auto;padding:14px 15px;font-family:var(--mono);font-size:12.5px;line-height:1.65;color:var(--text)}
+  .snip pre .c{color:var(--lime)}.snip pre .m{color:var(--muted)}
+  .snip .cp{position:absolute;top:8px;right:8px;padding:5px 11px;font-size:11.5px;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:6px;cursor:pointer;font-family:var(--sans)}
+  .snip .cp:hover{color:var(--text);border-color:var(--faint)}
 </style>
 </head>
 <body>
@@ -110,6 +118,20 @@
         <button class="btn sm" onclick="newKey()">+ สร้าง key</button>
       </div>
       <div id="keysTable"></div>
+    </div>
+
+    <div class="card pad" style="margin-top:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-weight:600;font-size:14.5px">ตัวอย่างการเรียกใช้</span>
+        <span class="muted" style="font-size:12px">แทน <code>cs_xxxx</code> ด้วย API key ของคุณ</span>
+      </div>
+      <div class="ex-tabs">
+        <button class="on" data-ex="file" onclick="exTab('file')">📷 อัปโหลดรูปสลิป</button>
+        <button data-ex="qr" onclick="exTab('qr')">⌨ ส่ง QR payload</button>
+        <button data-ex="res" onclick="exTab('res')">📦 ผลลัพธ์ (JSON)</button>
+      </div>
+      <div class="snip"><button class="cp" onclick="copyEx(this)">คัดลอก</button><pre id="exBody"></pre></div>
+      <div class="muted" style="font-size:12px;margin-top:10px">Endpoint: <code>POST /api/v1/verify</code> · ยืนยันตัวตนด้วย header <code>x-api-key</code> · ตรวจ 1 ครั้งหัก 1 เครดิต · <a href="/docs" target="_blank">เอกสาร API ทั้งหมด (Swagger) ↗</a></div>
     </div>
   </section>
 
@@ -224,6 +246,37 @@ function renderResult(d){
 }
 function bank(c){ return c?(BANKS[c]?BANKS[c]+' ('+c+')':c):'—'; }
 function esc(s){ return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// ---- usage examples on the API Keys tab ----
+const HOST=location.origin;
+const EX={
+  file:`curl -X POST ${HOST}/api/v1/verify \\
+  -H <span class="c">"x-api-key: cs_xxxx"</span> \\
+  -F "file=@slip.jpg" \\
+  -F "expectedAmount=250"`,
+  qr:`curl -X POST ${HOST}/api/v1/verify \\
+  -H <span class="c">"x-api-key: cs_xxxx"</span> \\
+  -H "content-type: application/json" \\
+  -d '{"payload":"&lt;QR string จากสลิป&gt;","expectedAmount":250}'`,
+  res:`{
+  "ok": true,
+  "duplicate": false,
+  "amountMatched": true,
+  "reference": { "transRef": "0123...", "sendingBank": "014" },
+  "result": {
+    "verified": true,
+    "provider": "scb",
+    "amount": 250,
+    "currency": "THB",
+    "sender":   { "bank": "014", "name": "..." },
+    "receiver": { "bank": "014", "name": "..." }
+  }
+}`
+};
+function exTab(k){ document.querySelectorAll('.ex-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.ex===k)); $('#exBody').innerHTML=EX[k]; }
+function copyEx(btn){ navigator.clipboard.writeText($('#exBody').innerText).then(()=>{ const t=btn.textContent; btn.textContent='คัดลอกแล้ว ✓'; setTimeout(()=>btn.textContent=t,1500); }); }
+exTab('file');
+
 boot();
 </script>
 </body>

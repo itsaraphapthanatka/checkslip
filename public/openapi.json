@@ -1,0 +1,224 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "PUNSLIP API",
+    "version": "0.1.0",
+    "description": "บริการตรวจสอบสลิปโอนเงิน (slip verification) + KBank QR Payment\n\nทุก endpoint ใต้ `/api/v1` ต้องส่ง header **`x-api-key`** (สร้าง key ได้จาก dashboard ที่ `/app` → แท็บ API Keys) การตรวจสลิป 1 ครั้งหัก 1 เครดิต"
+  },
+  "servers": [{ "url": "/", "description": "current host" }],
+  "tags": [
+    { "name": "Verify", "description": "ตรวจสอบสลิปโอนเงิน" },
+    { "name": "QR Payment", "description": "KBank QR — สร้าง / สอบถาม / ยกเลิก / คืนเงิน" },
+    { "name": "Meta", "description": "ข้อมูลบริการ / health" }
+  ],
+  "components": {
+    "requestBodies": {
+      "QrRef": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["partnerTxnUid", "origPartnerTxnUid"],
+              "properties": {
+                "partnerTxnUid": { "type": "string", "description": "รหัสอ้างอิงของ request นี้ (unique)", "example": "REQ0001" },
+                "origPartnerTxnUid": { "type": "string", "description": "partnerTxnUid ของ QR เดิมที่อ้างถึง", "example": "INV0001" },
+                "envId": { "type": "string", "description": "sandbox scenario id (ไม่บังคับ)" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "API key ของร้านค้า (ขึ้นต้นด้วย cs_…)"
+      }
+    },
+    "schemas": {
+      "Party": {
+        "type": "object",
+        "properties": {
+          "bank": { "type": "string", "example": "014", "description": "รหัสธนาคาร 3 หลัก" },
+          "name": { "type": "string", "example": "นาย ก..." },
+          "account": { "type": "string", "example": "xxx-x-x1234-x" }
+        }
+      },
+      "VerificationResult": {
+        "type": "object",
+        "properties": {
+          "verified": { "type": "boolean", "example": true },
+          "provider": { "type": "string", "example": "scb" },
+          "transRef": { "type": "string", "example": "0123456789ABCDEF" },
+          "amount": { "type": "number", "example": 250 },
+          "currency": { "type": "string", "example": "THB" },
+          "sender": { "$ref": "#/components/schemas/Party" },
+          "receiver": { "$ref": "#/components/schemas/Party" },
+          "transTimestamp": { "type": "string", "format": "date-time" },
+          "error": { "type": "string", "description": "มีค่าเมื่อ verified=false" }
+        }
+      },
+      "VerifyOutput": {
+        "type": "object",
+        "properties": {
+          "ok": { "type": "boolean", "description": "= result.verified", "example": true },
+          "duplicate": { "type": "boolean", "description": "true ถ้า transRef นี้เคยตรวจผ่านมาแล้ว", "example": false },
+          "amountMatched": { "type": "boolean", "description": "มีค่าเมื่อส่ง expectedAmount มาด้วย" },
+          "reference": {
+            "type": "object",
+            "properties": {
+              "transRef": { "type": "string", "example": "0123456789ABCDEF" },
+              "sendingBank": { "type": "string", "example": "014" }
+            }
+          },
+          "result": { "$ref": "#/components/schemas/VerificationResult" }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string" },
+          "message": { "type": "string" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/v1/verify": {
+      "post": {
+        "tags": ["Verify"],
+        "summary": "ตรวจสอบสลิป",
+        "description": "ส่งได้ 2 แบบ:\n1. **JSON** — `{ payload, expectedAmount? }` (payload = QR string จากสลิป)\n2. **multipart/form-data** — อัปโหลดรูปสลิป (field `file`) ระบบจะอ่าน QR ในรูปเอง\n\nหัก 1 เครดิตต่อการตรวจ 1 ครั้ง",
+        "security": [{ "apiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["payload"],
+                "properties": {
+                  "payload": { "type": "string", "description": "QR string จากสลิป", "example": "00410006..." },
+                  "expectedAmount": { "type": "number", "description": "ยอดที่คาดหวัง (ไม่บังคับ)", "example": 250 }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": { "type": "string", "format": "binary", "description": "รูปสลิป (มี QR)" },
+                  "payload": { "type": "string", "description": "ส่ง QR string ตรง ๆ แทนรูปก็ได้" },
+                  "expectedAmount": { "type": "number", "example": 250 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ผลการตรวจ (ดู ok / result.verified)",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/VerifyOutput" } } }
+          },
+          "400": { "description": "ไม่พบ QR payload", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "401": { "description": "x-api-key หาย/ไม่ถูกต้อง", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "402": { "description": "เครดิตหมด", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/api/v1/qr": {
+      "post": {
+        "tags": ["QR Payment"],
+        "summary": "สร้าง QR (Thai QR / บัตรเครดิต)",
+        "security": [{ "apiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["partnerTxnUid", "amount"],
+                "properties": {
+                  "partnerTxnUid": { "type": "string", "description": "รหัสอ้างอิงฝั่งร้าน (unique)", "example": "INV0001" },
+                  "qrType": { "type": "string", "enum": ["3", "4"], "description": "3 = Thai QR, 4 = บัตรเครดิต", "example": "3" },
+                  "amount": { "type": "number", "example": 100 },
+                  "currencyCode": { "type": "string", "example": "THB" },
+                  "reference1": { "type": "string", "example": "INV001" },
+                  "reference2": { "type": "string" },
+                  "reference3": { "type": "string" },
+                  "reference4": { "type": "string" },
+                  "envId": { "type": "string", "description": "sandbox: เจาะ scenario เฉพาะ (เช่น QR002)" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "ผลลัพธ์จาก KBank (ok, statusCode, data.qrCode, …)" },
+          "400": { "description": "ขาด partnerTxnUid หรือ amount", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "401": { "description": "x-api-key หาย/ไม่ถูกต้อง" },
+          "502": { "description": "KBank ตอบ error" }
+        }
+      }
+    },
+    "/api/v1/qr/inquiry": {
+      "post": {
+        "tags": ["QR Payment"],
+        "summary": "สอบถามสถานะ QR",
+        "security": [{ "apiKey": [] }],
+        "requestBody": { "$ref": "#/components/requestBodies/QrRef" },
+        "responses": {
+          "200": { "description": "สถานะ (txnStatus: REQUESTED|PAID|CANCELLED|VOIDED)" },
+          "400": { "description": "ขาด partnerTxnUid / origPartnerTxnUid" },
+          "401": { "description": "x-api-key หาย/ไม่ถูกต้อง" },
+          "502": { "description": "KBank ตอบ error" }
+        }
+      }
+    },
+    "/api/v1/qr/cancel": {
+      "post": {
+        "tags": ["QR Payment"],
+        "summary": "ยกเลิก QR ที่ยังไม่จ่าย",
+        "security": [{ "apiKey": [] }],
+        "requestBody": { "$ref": "#/components/requestBodies/QrRef" },
+        "responses": {
+          "200": { "description": "ยกเลิกแล้ว" },
+          "400": { "description": "ขาด partnerTxnUid / origPartnerTxnUid" },
+          "401": { "description": "x-api-key หาย/ไม่ถูกต้อง" },
+          "502": { "description": "KBank ตอบ error" }
+        }
+      }
+    },
+    "/api/v1/qr/void": {
+      "post": {
+        "tags": ["QR Payment"],
+        "summary": "คืนเงิน (void) QR ที่จ่ายแล้ว — ภายในวันเดียวกัน",
+        "security": [{ "apiKey": [] }],
+        "requestBody": { "$ref": "#/components/requestBodies/QrRef" },
+        "responses": {
+          "200": { "description": "คืนเงินแล้ว" },
+          "400": { "description": "ขาด partnerTxnUid / origPartnerTxnUid" },
+          "401": { "description": "x-api-key หาย/ไม่ถูกต้อง" },
+          "502": { "description": "KBank ตอบ error" }
+        }
+      }
+    },
+    "/info": {
+      "get": {
+        "tags": ["Meta"],
+        "summary": "ข้อมูลบริการ + provider ปัจจุบัน",
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": ["Meta"],
+        "summary": "health check",
+        "responses": { "200": { "description": "{ status: \"ok\", time }" } }
+      }
+    }
+  }
+}

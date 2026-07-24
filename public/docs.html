@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>API Docs · PUNSLIP</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui.css" />
+<style>
+  body{margin:0;background:#0b0e11}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 22px;
+       background:#0b0e11;border-bottom:1px solid #2b3139;font-family:'Inter',system-ui,sans-serif;color:#eaecef}
+  .bar .b{display:flex;align-items:center;gap:11px}
+  .bar .mark{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:#fcd535;color:#181a20;font-weight:800}
+  .bar b{font-size:16px}
+  .bar .sub{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#707a8a;letter-spacing:.16em;text-transform:uppercase}
+  .bar a{color:#fcd535;text-decoration:none;font-size:13px;font-weight:500}
+  #swagger-ui{background:#fff}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="b"><div class="mark">✓</div><div><b>PUNSLIP</b> <span class="sub">API Reference</span></div></div>
+  <div><a href="/app">Dashboard →</a></div>
+</div>
+<div id="swagger-ui"></div>
+<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
+<script>
+window.onload = () => {
+  window.ui = SwaggerUIBundle({
+    url: '/openapi.json',
+    dom_id: '#swagger-ui',
+    deepLinking: true,
+    persistAuthorization: true,
+    defaultModelsExpandDepth: 1,
+    tryItOutEnabled: true
+  });
+};
+</script>
+</body>
+</html>

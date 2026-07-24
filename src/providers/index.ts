@@ -5,6 +5,8 @@ import { KBankProvider } from './kbank.js'
 import { getSlipClient } from '../kbank/client.js'
 import { ScbProvider } from './scb.js'
 import { getScbClient } from '../scb/client.js'
+import { Slip2GoProvider } from './slip2go.js'
+import { AutoProvider } from './auto.js'
 import type { VerificationProvider } from './types.js'
 
 let cached: VerificationProvider | null = null
@@ -24,6 +26,13 @@ export function getProvider(): VerificationProvider {
       break
     case 'scb':
       cached = new ScbProvider(getScbClient())
+      break
+    case 'slip2go':
+      cached = new Slip2GoProvider(config.slip2go)
+      break
+    case 'auto':
+      // SCB slips → SCB API; every other bank → Slip2Go
+      cached = new AutoProvider(new ScbProvider(getScbClient()), new Slip2GoProvider(config.slip2go))
       break
     case 'mock':
     default:
