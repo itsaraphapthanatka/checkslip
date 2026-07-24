@@ -1,0 +1,14 @@
+{
+  "name": "punslip-line-bot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PUNSLIP LINE self-bot — verify slips sent in LINE chat via the PUNSLIP API",
+  "scripts": {
+    "start": "node bot.mjs"
+  },
+  "dependencies": {
+    "@evex/linejs": "npm:@jsr/evex__linejs@^3.2.1",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

@@ -155,6 +155,18 @@ docker compose up -d     # build + รันที่ port 3000, เก็บ DB
 
 `.env` ถูกอ่านตอน runtime ผ่าน `env_file` (ไม่ฝังลงใน image) และ SQLite ถูก mount ไว้ที่ `./data` เพื่อคงข้อมูลข้ามการ restart
 
+## ตรวจสลิปผ่าน LINE (self-bot)
+
+โฟลเดอร์ [`line-bot/`](line-bot/) — บอท LINE แยกต่างหาก (unofficial, `@evex/linejs`) ที่รับรูปสลิปในแชตแล้วเรียก `/api/v1/verify` ของ PUNSLIP ด้วย API key ของร้าน → ตอบผลกลับ
+
+```bash
+cd line-bot && cp .env.example .env   # ใส่ PUNSLIP_API_KEY + บัญชี LINE
+npm install && npx jsr add @evex/linejs
+node --env-file=.env bot.mjs          # ครั้งแรกกรอก PIN ในแอป LINE
+```
+
+> ⚠️ `linejs` เป็น unofficial = **ผิด ToS ของ LINE บัญชีเสี่ยงโดนแบน** ใช้บัญชีสำรอง · รายละเอียดใน [line-bot/README.md](line-bot/README.md)
+
 ## คำสั่งที่ใช้บ่อย
 
 ```bash
