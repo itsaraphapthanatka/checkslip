@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 const __dir = dirname(fileURLToPath(import.meta.url))
 // written on every fresh QR, read by the PUNSLIP server's /linelogin live page (shared ./data volume)
 const QR_FILE = join(__dir, '..', 'data', 'line-qr.txt')
+const PIN_FILE = join(__dir, '..', 'data', 'line-pin.txt')
 const ENV_FILE = join(__dir, '.env')
 
 const API_URL = process.env.PUNSLIP_API_URL || 'http://localhost:3000'
@@ -107,13 +108,21 @@ async function handle(message) {
   }
 }
 
-const onPincodeRequest = (pincode) =>
+const onPincodeRequest = (pincode) => {
   console.log('\n👉 กรอก PIN นี้ในแอป LINE บนมือถือ:', pincode, '\n')
+  // publish the PIN so the /linelogin page can show it instantly (no chat round-trip)
+  try {
+    writeFileSync(PIN_FILE, JSON.stringify({ pin: pincode, ts: Date.now() }))
+  } catch {
+    /* ignore */
+  }
+}
 
 /** publish the current QR url so the /linelogin live page can show it */
 function publishQr(url) {
   try {
     writeFileSync(QR_FILE, JSON.stringify({ url, ts: Date.now() }))
+    if (existsSync(PIN_FILE)) unlinkSync(PIN_FILE) // new QR = fresh attempt, old PIN is stale
   } catch (e) {
     console.error('เขียนไฟล์ QR ไม่ได้:', e?.message ?? e)
   }
@@ -121,6 +130,7 @@ function publishQr(url) {
 function clearQr() {
   try {
     if (existsSync(QR_FILE)) unlinkSync(QR_FILE)
+    if (existsSync(PIN_FILE)) unlinkSync(PIN_FILE)
   } catch {
     /* ignore */
   }

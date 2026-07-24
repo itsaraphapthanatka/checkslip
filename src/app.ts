@@ -32,6 +32,7 @@ h1{color:#eaecef;font-size:20px;margin:0 0 8px}
 .sub{color:#929aa5;font-size:13.5px;line-height:1.6;margin:0 0 18px}.sub b{color:#eaecef}
 .qr{background:#fff;border-radius:12px;padding:16px;width:280px;height:280px;margin:0 auto 14px}
 .msg{color:#eaecef;font-size:15px;line-height:1.7;padding:16px 0}
+.pin{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:46px;font-weight:700;letter-spacing:.18em;color:#fcd535;background:#0b0e11;border:1px solid #2b3139;border-radius:12px;padding:18px 10px;margin:6px 0 4px}
 .tiny{color:#707a8a;font-size:11.5px;margin:6px 0 0}</style></head>
 <body><div class="card"><div class="mark">✓</div>
 <h1>เข้าสู่ระบบ LINE — PUNSLIP bot</h1>
@@ -66,14 +67,31 @@ export async function buildServer(): Promise<FastifyInstance> {
   // renders a scannable QR, auto-refreshes every 6s so an expired QR is replaced seamlessly.
   app.get('/linelogin', async (_req, reply) => {
     reply.type('text/html')
-    const qrFile = join(dirname(config.databasePath), 'line-qr.txt')
-    let data: { url?: string; ts?: number } | null = null
-    try {
-      if (existsSync(qrFile)) data = JSON.parse(readFileSync(qrFile, 'utf8'))
-    } catch {
-      /* ignore */
+    const dataDir = dirname(config.databasePath)
+    const readJson = (name: string): { [k: string]: unknown } | null => {
+      try {
+        const p = join(dataDir, name)
+        return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null
+      } catch {
+        return null
+      }
     }
-    const fresh = !!data?.url && Date.now() - Number(data?.ts ?? 0) < 90_000
+
+    // If a PIN was just issued (i.e. you already scanned), show it big — this is the step
+    // that kept timing out over chat. Freshness 120s.
+    const pin = readJson('line-pin.txt')
+    if (pin?.pin && Date.now() - Number(pin.ts ?? 0) < 120_000) {
+      return reply.send(
+        linePage(
+          `<div class="msg">📲 สแกนแล้ว! กรอก PIN นี้ในแอป LINE ทันที:</div>
+           <div class="pin">${String(pin.pin).replace(/[^0-9]/g, '')}</div>
+           <p class="tiny">รีบกรอกในแอป · หน้านี้รีเฟรชเองทุก 6 วิ</p>`,
+        ),
+      )
+    }
+
+    const qr = readJson('line-qr.txt')
+    const fresh = !!qr?.url && Date.now() - Number(qr.ts ?? 0) < 90_000
     if (!fresh) {
       return reply.send(
         linePage(
@@ -81,7 +99,7 @@ export async function buildServer(): Promise<FastifyInstance> {
         ),
       )
     }
-    const svg = (await QRCode.toString(data!.url!, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' })).replace(
+    const svg = (await QRCode.toString(String(qr.url), { type: 'svg', margin: 1, errorCorrectionLevel: 'M' })).replace(
       '<svg ',
       '<svg style="width:100%;height:100%;display:block" ',
     )
