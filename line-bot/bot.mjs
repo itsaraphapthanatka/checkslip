@@ -29,6 +29,19 @@ const AUTH_TOKEN = process.env.LINE_AUTH_TOKEN // ถ้ามี = ล็อก
 // วิธีล็อกอิน: qr (แนะนำ) หรือ password
 const LOGIN = (process.env.LINE_LOGIN || 'qr').toLowerCase()
 
+// 🔒 ANTI-SPAM: ตอบเฉพาะแชท/กลุ่มที่อยู่ในรายการนี้ (คั่นด้วย ,) — ว่าง = ไม่ตอบที่ไหนเลย
+// หา id ได้จาก log ("ids=[...]") เมื่อมีข้อความเข้ามาในแชทที่ต้องการ แล้วเอามาใส่ ALLOWED_CHAT_IDS
+const ALLOWED_CHAT_IDS = (process.env.ALLOWED_CHAT_IDS || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean)
+
+/** id ที่เกี่ยวข้องกับแชทของข้อความ (กลุ่ม/ห้อง = to ; 1:1 = คู่สนทนา) */
+function chatIds(message) {
+  const m = message?.raw ?? {}
+  return [message?.to, message?.from, message?._from, m.to, m.from, m._from].filter(Boolean)
+}
+
 if (!API_KEY) {
   console.error('❌ ต้องตั้งค่า PUNSLIP_API_KEY (สร้างได้จาก Dashboard → API Keys)')
   process.exit(1)
@@ -84,6 +97,14 @@ async function handle(message) {
   // เมินข้อความของบอทเอง "ยกเว้นรูป" — คำตอบ (ข้อความ) ของบอทจะถูกเมิน → ไม่ loop
   // แต่ยังตรวจสลิป (รูป) ที่ส่งจากบัญชีเดียวกันได้ → ทดสอบด้วยบัญชีเดียวได้
   if (message.isMyMessage && (message.raw?.contentType ?? message.contentType) !== 'IMAGE') return
+
+  // 🔒 ANTI-SPAM: ตอบเฉพาะแชทที่อยู่ใน allowlist — ที่เหลือเงียบ (log id ไว้ให้หา)
+  const ids = chatIds(message)
+  if (ALLOWED_CHAT_IDS.length === 0 || !ids.some((id) => ALLOWED_CHAT_IDS.includes(id))) {
+    console.log(`🔕 ข้าม (ไม่อยู่ใน allowlist) ids=${JSON.stringify(ids)} text=${JSON.stringify(message.text)}`)
+    return
+  }
+
   console.log(`📩 ข้อความเข้า: contentType=${message.raw?.contentType} text=${JSON.stringify(message.text)}`)
   try {
     if (isImage(message)) {
